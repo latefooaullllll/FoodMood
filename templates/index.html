@@ -17,10 +17,6 @@
             box-sizing: border-box;
         }
 
-        html {
-            scroll-behavior: smooth;
-        }
-
         body {
             font-family: 'DM Sans', sans-serif;
             background: #fffaf3;
@@ -75,18 +71,6 @@
             color: #df8b3c;
         }
 
-        .navigation .nav-button {
-            background: #e99a4b;
-            color: white;
-            padding: 10px 17px;
-            border-radius: 25px;
-        }
-
-        .navigation .nav-button:hover {
-            background: #cf7c30;
-            color: white;
-        }
-
         /* HERO */
 
         .hero {
@@ -131,24 +115,6 @@
             font-size: 15px;
             line-height: 1.9;
             max-width: 470px;
-            margin-bottom: 28px;
-        }
-
-        .hero-button {
-            display: inline-block;
-            background: #e99a4b;
-            color: white;
-            padding: 14px 25px;
-            border-radius: 30px;
-            font-size: 14px;
-            font-weight: 700;
-            transition: 0.3s;
-        }
-
-        .hero-button:hover {
-            background: #cf7c30;
-            transform: translateY(-3px);
-            box-shadow: 0 7px 18px rgba(201, 126, 54, 0.2);
         }
 
         .hero-image {
@@ -182,156 +148,6 @@
             font-size: 11px;
             font-weight: 400;
             margin-top: 4px;
-        }
-
-        /* KATEGORI MOOD */
-
-        .mood-section {
-            padding: 65px 8%;
-            text-align: center;
-            background: #ffffff;
-        }
-
-        .section-label {
-            color: #df9447;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            margin-bottom: 10px;
-        }
-
-        .section-title {
-            font-family: 'Playfair Display', serif;
-            color: #493629;
-            font-size: 32px;
-            margin-bottom: 12px;
-        }
-
-        .section-description {
-            color: #907e6c;
-            font-size: 14px;
-            line-height: 1.7;
-        }
-
-        .mood-list {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 28px;
-            margin-top: 35px;
-        }
-
-        .mood-item {
-            width: 115px;
-            height: 115px;
-            border: 1px solid #f1e5d7;
-            border-radius: 50%;
-            background: #fffaf3;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            transition: 0.3s;
-        }
-
-        .mood-item:hover {
-            transform: translateY(-7px);
-            border-color: #e99a4b;
-            box-shadow: 0 8px 20px rgba(100, 66, 35, 0.08);
-        }
-
-        .mood-icon {
-            font-size: 35px;
-            margin-bottom: 7px;
-        }
-
-        .mood-item span:last-child {
-            font-size: 12px;
-            font-weight: 700;
-            color: #594534;
-        }
-
-        /* KEUNGGULAN */
-
-        .benefits {
-            background: #ed9d50;
-            padding: 30px 8%;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 25px;
-        }
-
-        .benefit-item {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            color: white;
-        }
-
-        .benefit-icon {
-            width: 48px;
-            height: 48px;
-            min-width: 48px;
-            border-radius: 50%;
-            background: #fff3e5;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 22px;
-        }
-
-        .benefit-item h3 {
-            font-size: 14px;
-            margin-bottom: 5px;
-        }
-
-        .benefit-item p {
-            font-size: 11px;
-            line-height: 1.5;
-            color: #fff5e9;
-        }
-
-        /* AJAKAN */
-
-        .cta {
-            margin: 65px 8%;
-            padding: 48px 35px;
-            background: #f8e5d0;
-            border-radius: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 25px;
-        }
-
-        .cta h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 29px;
-            color: #493629;
-            margin-bottom: 10px;
-        }
-
-        .cta p {
-            color: #806d5b;
-            font-size: 14px;
-            line-height: 1.7;
-        }
-
-        .cta-button {
-            display: inline-block;
-            background: #e99a4b;
-            color: white;
-            padding: 14px 23px;
-            border-radius: 30px;
-            font-size: 13px;
-            font-weight: 700;
-            white-space: nowrap;
-            transition: 0.3s;
-        }
-
-        .cta-button:hover {
-            background: #cf7c30;
         }
 
         /* FOOTER */
@@ -385,11 +201,6 @@
             .hero-image img {
                 height: 300px;
             }
-
-            .benefits {
-                grid-template-columns: 1fr;
-                gap: 20px;
-            }
         }
 
         @media (max-width: 600px) {
@@ -441,38 +252,6 @@
             .image-caption {
                 left: 10px;
             }
-
-            .mood-section {
-                padding: 50px 6%;
-            }
-
-            .section-title {
-                font-size: 27px;
-            }
-
-            .mood-list {
-                gap: 15px;
-            }
-
-            .mood-item {
-                width: 95px;
-                height: 95px;
-            }
-
-            .mood-icon {
-                font-size: 29px;
-            }
-
-            .cta {
-                margin: 45px 6%;
-                padding: 30px 23px;
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .cta h2 {
-                font-size: 25px;
-            }
         }
     </style>
 </head>
@@ -497,7 +276,6 @@
 
     </header>
 
-
     <!-- BAGIAN UTAMA -->
     <section class="hero">
 
@@ -518,10 +296,6 @@
                 suasana hati, dan kebutuhan memasakmu bersama FoodMood.
             </p>
 
-            <a href="/ingredient-matcher" class="hero-button">
-                Temukan Resep Sekarang →
-            </a>
-
         </div>
 
         <div class="hero-image">
@@ -540,108 +314,7 @@
 
     </section>
 
-
-    <!-- KATEGORI MOOD -->
-    <section class="mood-section">
-
-        <div class="section-label">
-            Pilih Sesuai Selera
-        </div>
-
-        <h2 class="section-title">
-            Lagi Ingin Makan Apa?
-        </h2>
-
-        <p class="section-description">
-            Temukan inspirasi makanan berdasarkan suasana hati dan seleramu.
-        </p>
-
-        <div class="mood-list">
-
-            <a href="/mood-recommendation" class="mood-item">
-                <span class="mood-icon">🌶️</span>
-                <span>Pedas</span>
-            </a>
-
-            <a href="/mood-recommendation" class="mood-item">
-                <span class="mood-icon">🍰</span>
-                <span>Manis</span>
-            </a>
-
-            <a href="/mood-recommendation" class="mood-item">
-                <span class="mood-icon">🍲</span>
-                <span>Berkuah</span>
-            </a>
-
-            <a href="/mood-recommendation" class="mood-item">
-                <span class="mood-icon">🥗</span>
-                <span>Ringan</span>
-            </a>
-
-        </div>
-
-    </section>
-
-
-    <!-- KEUNGGULAN FOODMOOD -->
-    <section class="benefits">
-
-        <div class="benefit-item">
-
-            <div class="benefit-icon">🥕</div>
-
-            <div>
-                <h3>Sesuaikan Bahan</h3>
-                <p>Gunakan bahan makanan yang tersedia di rumah.</p>
-            </div>
-
-        </div>
-
-        <div class="benefit-item">
-
-            <div class="benefit-icon">🍳</div>
-
-            <div>
-                <h3>Inspirasi Memasak</h3>
-                <p>Temukan ide menu untuk berbagai suasana hati.</p>
-            </div>
-
-        </div>
-
-        <div class="benefit-item">
-
-            <div class="benefit-icon">♻️</div>
-
-            <div>
-                <h3>Kurangi Sisa Makanan</h3>
-                <p>Manfaatkan bahan makanan agar tidak terbuang.</p>
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- AJAKAN -->
-    <section class="cta">
-
-        <div>
-            <h2>Sudah Siap Memasak Hari Ini?</h2>
-
-            <p>
-                Jangan bingung menentukan menu.
-                Mulai temukan resep favoritmu bersama FoodMood!
-            </p>
-        </div>
-
-        <a href="/ingredient-matcher" class="cta-button">
-            Mulai Cari Resep →
-        </a>
-
-    </section>
-
-
-    <!-- BAGIAN BAWAH -->
+    <!-- FOOTER -->
     <footer>
 
         <h2>🍽️ FoodMood</h2>
