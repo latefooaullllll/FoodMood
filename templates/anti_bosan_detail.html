@@ -287,9 +287,20 @@
     <!-- KONTEN DETAIL -->
     <main class="container">
 
-        <a href="{{ url_for('anti_bosan') }}" class="back-link">
-            ← Kembali ke Menu Anti-Bosan
-        </a>
+        <!-- TOMBOL KEMBALI DINAMIS -->
+        {% if source == "mood" %}
+
+            <a href="{{ url_for('mood_recommendation') }}" class="back-link">
+                ← Kembali ke Rekomendasi Mood
+            </a>
+
+        {% else %}
+
+            <a href="{{ url_for('anti_bosan') }}" class="back-link">
+                ← Kembali ke Menu Anti-Bosan
+            </a>
+
+        {% endif %}
 
         <!-- INFORMASI RESEP -->
         <section class="card">

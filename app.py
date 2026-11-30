@@ -70,8 +70,31 @@ def mood_recommendation():
     selected_mood = ""
 
     if request.method == "POST":
-        selected_mood = request.form.get("mood", "")
 
+        selected_mood = request.form.get("mood", "").strip().lower()
+
+        if selected_mood:
+
+            # Simpan mood terakhir ke session.
+            session["mood_recommendation_mood"] = selected_mood
+
+            # Ambil rekomendasi berdasarkan mood yang dipilih.
+            results = recommend_by_mood(selected_mood)
+
+        else:
+
+            # Hapus pilihan sebelumnya jika tidak ada mood yang dipilih.
+            session.pop("mood_recommendation_mood", None)
+
+    else:
+
+        # Ketika halaman dibuka kembali, ambil mood terakhir.
+        selected_mood = session.get(
+            "mood_recommendation_mood",
+            ""
+        )
+
+        # Tampilkan kembali rekomendasi berdasarkan mood terakhir.
         if selected_mood:
             results = recommend_by_mood(selected_mood)
 
