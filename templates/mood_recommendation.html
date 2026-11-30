@@ -4,7 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rekomendasi Berdasarkan Mood - FoodMood</title>
+    <title>Rekomendasi Mood - FoodMood</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 
     <style>
         * {
@@ -14,155 +18,378 @@
         }
 
         body {
-            font-family: Arial, sans-serif;
-            background: #f1f6fc;
-            color: #263445;
+            font-family: 'DM Sans', sans-serif;
+            background: #fffaf3;
+            color: #493629;
+            min-height: 100vh;
         }
+
+        a {
+            text-decoration: none;
+        }
+
+        /* NAVIGASI */
 
         header {
-            background: #163b68;
-            color: white;
-            padding: 22px 8%;
+            background: #fffaf3;
+            padding: 18px 7%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid #f0e5d8;
         }
 
-        header h1 {
-            font-size: 25px;
+        .logo {
+            color: #493629;
+            font-size: 23px;
+            font-weight: 700;
+            white-space: nowrap;
         }
+
+        .logo span {
+            color: #e99a4b;
+        }
+
+        .navigation {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .navigation a {
+            color: #806d5b;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .navigation a:hover,
+        .navigation a.active {
+            color: #df8b3c;
+        }
+
+        /* JUDUL HALAMAN */
+
+        .page-hero {
+            background: #fff2e3;
+            text-align: center;
+            padding: 55px 20px 45px;
+        }
+
+        .page-label {
+            color: #d58a3f;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .page-hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 38px;
+            color: #493629;
+            margin-bottom: 13px;
+        }
+
+        .page-hero p {
+            color: #806d5b;
+            font-size: 14px;
+            line-height: 1.8;
+            max-width: 650px;
+            margin: auto;
+        }
+
+        /* KONTEN */
 
         .container {
             max-width: 1050px;
-            margin: 35px auto;
+            margin: 40px auto 65px;
             padding: 0 20px;
         }
 
-        .back-link {
-            display: inline-block;
-            margin-bottom: 20px;
-            color: #2166ad;
-            text-decoration: none;
-            font-weight: bold;
+        .section-heading {
+            margin-bottom: 18px;
         }
 
-        .back-link:hover {
-            text-decoration: underline;
+        .section-heading h2 {
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 25px;
+            margin-bottom: 7px;
         }
+
+        .section-heading p {
+            color: #907e6c;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        /* FORM */
 
         .form-card {
             background: white;
             padding: 30px;
-            border-radius: 14px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
-            margin-bottom: 30px;
+            border-radius: 16px;
+            border: 1px solid #f0e5d8;
+            box-shadow: 0 7px 22px rgba(85, 59, 35, 0.06);
+            margin-bottom: 40px;
         }
 
         .form-card h2 {
-            color: #2166ad;
-            margin-bottom: 12px;
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 23px;
+            margin-bottom: 10px;
         }
 
-        .form-card p {
-            color: #65758b;
-            line-height: 1.6;
-            margin-bottom: 22px;
+        .form-card > p {
+            color: #907e6c;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 23px;
         }
 
         label {
             display: block;
-            font-weight: bold;
-            margin-bottom: 9px;
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 11px;
+            color: #594534;
         }
 
         select {
             width: 100%;
-            padding: 13px;
-            border: 1px solid #cbd8e8;
-            border-radius: 8px;
-            font-size: 15px;
-            background: white;
-        }
-
-        button {
-            margin-top: 18px;
-            padding: 13px 24px;
-            background: #2878c7;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 15px;
-            font-weight: bold;
+            padding: 14px;
+            border: 1px solid #e7d8c8;
+            border-radius: 10px;
+            background: #fffdf9;
+            color: #493629;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
             cursor: pointer;
         }
 
-        button:hover {
-            background: #1d5f9f;
+        select:focus {
+            outline: none;
+            border-color: #e99a4b;
+            box-shadow: 0 0 0 3px rgba(233, 154, 75, 0.12);
         }
 
-        .result-heading {
-            color: #2166ad;
-            margin-bottom: 18px;
+        .submit-button {
+            display: inline-block;
+            background: #e99a4b;
+            color: white;
+            border: none;
+            padding: 13px 23px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.2s;
         }
+
+        .submit-button:hover {
+            background: #cf7c30;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(201, 126, 54, 0.17);
+        }
+
+        /* INFORMASI HASIL */
 
         .result-info {
-            background: #e4effb;
-            padding: 15px 18px;
-            border-radius: 9px;
-            margin-bottom: 20px;
-            line-height: 1.7;
+            background: #fff2e3;
+            border: 1px solid #f3dfc9;
+            padding: 17px 20px;
+            border-radius: 12px;
+            margin-bottom: 23px;
+            color: #806d5b;
+            font-size: 13px;
+            line-height: 1.9;
         }
+
+        .result-info strong {
+            color: #c47a32;
+        }
+
+        /* KARTU RESEP */
 
         .recipe-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-            gap: 20px;
+            gap: 22px;
         }
 
         .recipe-card {
             background: white;
-            border-radius: 12px;
+            border-radius: 15px;
             overflow: hidden;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+            border: 1px solid #f0e5d8;
+            box-shadow: 0 5px 17px rgba(85, 59, 35, 0.05);
+            display: flex;
+            flex-direction: column;
+            transition: 0.25s;
+        }
+
+        .recipe-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(85, 59, 35, 0.1);
         }
 
         .recipe-card img {
             width: 100%;
-            height: 175px;
+            height: 185px;
             object-fit: cover;
+            background: #fff2e3;
+        }
+
+        .image-placeholder {
+            width: 100%;
+            height: 185px;
+            background: #fff0df;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 48px;
         }
 
         .recipe-content {
-            padding: 17px;
+            padding: 19px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
         }
 
         .recipe-content h3 {
-            color: #2166ad;
-            font-size: 17px;
-            margin-bottom: 12px;
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 18px;
+            line-height: 1.4;
+            margin-bottom: 13px;
         }
 
-        .recipe-content p {
-            color: #65758b;
-            font-size: 14px;
-            margin-top: 7px;
+        .recipe-info {
+            color: #806d5b;
+            font-size: 12px;
+            line-height: 1.8;
+            margin-bottom: 7px;
         }
+
+        .recipe-info strong {
+            color: #594534;
+        }
+
+        .mood-label {
+            display: inline-block;
+            align-self: flex-start;
+            background: #fff0df;
+            color: #c47a32;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .detail-button {
+            display: block;
+            margin-top: auto;
+            padding: 12px 15px;
+            background: #e99a4b;
+            color: white;
+            text-align: center;
+            border-radius: 25px;
+            font-size: 12px;
+            font-weight: 700;
+            transition: 0.2s;
+            margin-top: 18px;
+        }
+
+        .detail-button:hover {
+            background: #cf7c30;
+        }
+
+        /* PESAN KOSONG */
 
         .empty-message {
             background: white;
-            padding: 25px;
-            border-radius: 10px;
-            color: #65758b;
+            padding: 35px 20px;
+            border: 1px solid #f0e5d8;
+            border-radius: 14px;
+            color: #907e6c;
             text-align: center;
+            line-height: 1.8;
+            font-size: 14px;
+            box-shadow: 0 5px 17px rgba(85, 59, 35, 0.05);
         }
+
+        .empty-icon {
+            display: block;
+            font-size: 38px;
+            margin-bottom: 12px;
+        }
+
+        /* FOOTER */
 
         footer {
             text-align: center;
-            padding: 25px;
-            color: #718096;
-            font-size: 13px;
+            padding: 25px 20px;
+            background: #493629;
+            color: #f9e9d8;
+            font-size: 12px;
         }
 
-        @media (max-width: 600px) {
+        footer p {
+            color: #d7c2ad;
+            margin-top: 5px;
+        }
+
+        /* RESPONSIF */
+
+        @media (max-width: 700px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 17px 6%;
+            }
+
+            .navigation {
+                gap: 12px 16px;
+            }
+
+            .navigation a {
+                font-size: 11px;
+            }
+
+            .page-hero {
+                padding: 45px 20px 35px;
+            }
+
+            .page-hero h1 {
+                font-size: 30px;
+            }
+
+            .container {
+                margin-top: 30px;
+            }
+
             .form-card {
                 padding: 22px;
+            }
+
+            .recipe-grid {
+                grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+                gap: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .recipe-grid {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -170,29 +397,65 @@
 
 <body>
 
+    <!-- NAVIGASI -->
     <header>
-        <h1>🍽️ FoodMood</h1>
-    </header>
 
-    <main class="container">
-
-        <a href="/" class="back-link">
-            ← Kembali ke Beranda
+        <a href="/" class="logo">
+            🍽️ Food<span>Mood</span>
         </a>
 
+        <nav class="navigation">
+            <a href="/">Beranda</a>
+            <a href="/ingredient-matcher">Pencocok Bahan</a>
+            <a href="/mood-recommendation" class="active">Rekomendasi Mood</a>
+            <a href="/smart-leftover">Bahan Sisa</a>
+            <a href="/recipe-rescue">Penyelamat Resep</a>
+            <a href="/anti-bosan">Menu Anti-Bosan</a>
+        </nav>
+
+    </header>
+
+
+    <!-- JUDUL HALAMAN -->
+    <section class="page-hero">
+
+        <div class="page-label">
+            Sesuaikan dengan Selera
+        </div>
+
+        <h1>😊 Rekomendasi Berdasarkan Mood</h1>
+
+        <p>
+            Sedang ingin makanan pedas, manis, berkuah, atau ringan?
+            Pilih suasana atau selera makananmu dan temukan resep
+            yang cocok untuk hari ini.
+        </p>
+
+    </section>
+
+
+    <!-- KONTEN UTAMA -->
+    <main class="container">
+
+        <!-- FORM PILIH MOOD -->
         <section class="form-card">
-            <h2>😊 Rekomendasi Resep Berdasarkan Mood</h2>
+
+            <h2>Masakan Apa yang Kamu Inginkan?</h2>
 
             <p>
-                Pilih suasana atau selera makanan yang sedang kamu inginkan.
-                FoodMood akan memberikan rekomendasi resep yang sesuai.
+                Pilih kategori makanan sesuai selera yang sedang kamu inginkan.
+                FoodMood akan mencarikan rekomendasi resep untukmu.
             </p>
 
             <form method="POST">
-                <label for="mood">Pilih mood makanan</label>
+
+                <label for="mood">
+                    Pilih kategori makanan
+                </label>
 
                 <select name="mood" id="mood" required>
-                    <option value="">-- Pilih mood --</option>
+
+                    <option value="">-- Pilih kategori --</option>
 
                     <option value="pedas"
                         {% if selected_mood == 'pedas' %}selected{% endif %}>
@@ -213,73 +476,126 @@
                         {% if selected_mood == 'ringan' %}selected{% endif %}>
                         🥗 Ringan
                     </option>
+
                 </select>
 
-                <button type="submit">Cari Rekomendasi</button>
+                <button type="submit" class="submit-button">
+                    Cari Rekomendasi →
+                </button>
+
             </form>
+
         </section>
 
+
+        <!-- HASIL REKOMENDASI -->
         {% if selected_mood %}
-            <h2 class="result-heading">Hasil Rekomendasi Resep</h2>
 
-            <div class="result-info">
-                Mood pilihan:
-                <strong>{{ selected_mood|capitalize }}</strong>
-                <br>
+            <section class="result-section">
 
-                Jumlah resep ditemukan:
-                <strong>{{ results|length }}</strong>
-            </div>
+                <div class="section-heading">
+                    <h2>Resep yang Ditemukan</h2>
 
-            {% if results %}
-                <div class="recipe-grid">
-
-                    {% for recipe in results %}
-                        <article class="recipe-card">
-
-                            {% if recipe.image_url %}
-                                <img
-                                    src="{{ recipe.image_url }}"
-                                    alt="{{ recipe.name }}"
-                                    loading="lazy"
-                                >
-                            {% endif %}
-
-                            <div class="recipe-content">
-                                <h3>{{ recipe.name }}</h3>
-
-                                <p>
-                                    <strong>Kategori:</strong>
-                                    {{ recipe.category }}
-                                </p>
-
-                                <p>
-                                    <strong>Asal:</strong>
-                                    {{ recipe.area or 'Tidak diketahui' }}
-                                </p>
-
-                                <p>
-                                    <strong>Mood:</strong>
-                                    {{ recipe.mood }}
-                                </p>
-                            </div>
-
-                        </article>
-                    {% endfor %}
-
+                    <p>
+                        Berikut rekomendasi makanan berdasarkan kategori pilihanmu.
+                    </p>
                 </div>
-            {% else %}
-                <div class="empty-message">
-                    Belum ada resep yang ditemukan untuk mood ini.
-                    Silakan pilih mood lainnya.
+
+                <div class="result-info">
+                    Kategori pilihan:
+                    <strong>{{ selected_mood|capitalize }}</strong>
+                    <br>
+
+                    Jumlah resep ditemukan:
+                    <strong>{{ results|length }} resep</strong>
                 </div>
-            {% endif %}
+
+
+                {% if results %}
+
+                    <div class="recipe-grid">
+
+                        {% for recipe in results %}
+
+                            <article class="recipe-card">
+
+                                {% if recipe.image_url %}
+
+                                    <img
+                                        src="{{ recipe.image_url }}"
+                                        alt="{{ recipe.name }}"
+                                        loading="lazy"
+                                    >
+
+                                {% else %}
+
+                                    <div class="image-placeholder">
+                                        🍲
+                                    </div>
+
+                                {% endif %}
+
+
+                                <div class="recipe-content">
+
+                                    <h3>{{ recipe.name }}</h3>
+
+                                    <p class="recipe-info">
+                                        <strong>Kategori:</strong>
+                                        {{ recipe.category }}
+                                    </p>
+
+                                    <p class="recipe-info">
+                                        <strong>Asal resep:</strong>
+                                        {{ recipe.area or 'Tidak diketahui' }}
+                                    </p>
+
+                                    <span class="mood-label">
+                                        {{ recipe.mood|capitalize }}
+                                    </span>
+
+                                    <a
+                                        href="{{ url_for('mood_recipe_detail', recipe_id=recipe.id) }}"
+                                        class="detail-button"
+                                    >
+                                        Lihat Detail Resep →
+                                    </a>
+
+                                </div>
+
+                            </article>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <div class="empty-message">
+                        <span class="empty-icon">🍽️</span>
+
+                        <strong>Belum ada resep yang ditemukan.</strong>
+
+                        <p>
+                            Coba pilih kategori makanan lainnya
+                            untuk mendapatkan rekomendasi resep.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </section>
+
         {% endif %}
 
     </main>
 
+
+    <!-- FOOTER -->
     <footer>
-        FoodMood - Rekomendasi Resep Makanan
+        <strong>🍽️ FoodMood</strong>
+        <p>Sistem Rekomendasi Resep Makanan</p>
+        <p>FoodMood &copy; 2026 | Hak Cipta Dilindungi</p>
     </footer>
 
 </body>

@@ -6,6 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ recipe.name }} - FoodMood</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
     <style>
         * {
             box-sizing: border-box;
@@ -14,99 +18,236 @@
         }
 
         body {
-            font-family: Arial, sans-serif;
-            background: #f1f6fc;
-            color: #333;
-            line-height: 1.7;
+            font-family: 'DM Sans', sans-serif;
+            background: #fffaf3;
+            color: #493629;
+            min-height: 100vh;
+        }
+
+        a {
+            text-decoration: none;
         }
 
         header {
-            background: #163b68;
-            color: white;
-            padding: 22px 8%;
+            background: #fffaf3;
+            padding: 18px 7%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid #f0e5d8;
         }
 
-        header h1 {
-            font-size: 27px;
+        .logo {
+            color: #493629;
+            font-size: 23px;
+            font-weight: 700;
+            white-space: nowrap;
         }
 
-        header p {
-            color: #dce9f8;
+        .logo span {
+            color: #e99a4b;
         }
+
+        .navigation {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .navigation a {
+            color: #806d5b;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .navigation a:hover {
+            color: #df8b3c;
+        }
+
+        /* JUDUL HALAMAN */
+
+        .page-hero {
+            background: #fff2e3;
+            text-align: center;
+            padding: 45px 20px;
+        }
+
+        .page-label {
+            color: #d58a3f;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        .page-hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 34px;
+            color: #493629;
+        }
+
+        /* KONTEN */
 
         .container {
             max-width: 900px;
-            margin: 35px auto;
+            margin: 35px auto 65px;
             padding: 0 20px;
         }
 
         .back-link {
             display: inline-block;
-            color: #2166ad;
-            text-decoration: none;
-            font-weight: bold;
-            margin-bottom: 20px;
+            color: #c47a32;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 22px;
+            transition: 0.2s;
+        }
+
+        .back-link:hover {
+            color: #9e5e22;
         }
 
         .card {
             background: white;
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
-            margin-bottom: 25px;
+            padding: 28px;
+            border-radius: 16px;
+            border: 1px solid #f0e5d8;
+            box-shadow: 0 7px 22px rgba(85, 59, 35, 0.06);
+            margin-bottom: 23px;
         }
 
         .recipe-image {
             width: 100%;
-            max-height: 400px;
+            max-height: 420px;
             object-fit: cover;
-            border-radius: 10px;
-            margin-bottom: 20px;
+            border-radius: 12px;
+            margin-bottom: 22px;
         }
 
-        h2 {
-            color: #2166ad;
+        .recipe-title {
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 29px;
+            line-height: 1.4;
             margin-bottom: 15px;
         }
 
-        h3 {
-            color: #244d78;
-            margin-bottom: 10px;
+        .recipe-info {
+            color: #806d5b;
+            font-size: 13px;
+            line-height: 2;
         }
 
-        .recipe-info {
-            color: #666;
-            margin-bottom: 18px;
+        .recipe-info strong {
+            color: #594534;
         }
+
+        .category {
+            display: inline-block;
+            background: #fff0df;
+            color: #c47a32;
+            padding: 6px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 23px;
+            margin-bottom: 20px;
+        }
+
+        /* DAFTAR BAHAN */
 
         .ingredient-list {
-            padding-left: 25px;
+            list-style: none;
         }
 
         .ingredient-list li {
-            padding: 5px 0;
-            border-bottom: 1px solid #edf0f4;
+            padding: 12px 5px;
+            border-bottom: 1px solid #f0e5d8;
+            color: #806d5b;
+            font-size: 13px;
+            line-height: 1.7;
         }
+
+        .ingredient-list li:last-child {
+            border-bottom: none;
+        }
+
+        .ingredient-list strong {
+            color: #594534;
+        }
+
+        /* CARA MEMASAK */
 
         .instructions {
-            white-space: pre-line;
+            color: #806d5b;
+            font-size: 14px;
+            line-height: 2;
             text-align: justify;
+            white-space: pre-line;
         }
+
+        /* PESAN KOSONG */
 
         .empty {
-            color: #777;
-            background: #f1f6fc;
-            padding: 15px;
-            border-radius: 8px;
+            background: #fffaf3;
+            border: 1px solid #f0e5d8;
+            padding: 18px;
+            border-radius: 10px;
+            color: #907e6c;
+            font-size: 13px;
+            line-height: 1.8;
         }
 
-        @media (max-width: 600px) {
+        /* FOOTER */
+
+        footer {
+            text-align: center;
+            padding: 25px 20px;
+            background: #493629;
+            color: #f9e9d8;
+            font-size: 12px;
+        }
+
+        footer p {
+            color: #d7c2ad;
+            margin-top: 5px;
+        }
+
+        /* RESPONSIF */
+
+        @media (max-width: 700px) {
             header {
-                padding: 20px;
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 17px 6%;
+            }
+
+            .navigation {
+                gap: 12px 16px;
+            }
+
+            .navigation a {
+                font-size: 11px;
+            }
+
+            .page-hero h1 {
+                font-size: 28px;
             }
 
             .card {
-                padding: 18px;
+                padding: 20px;
+            }
+
+            .recipe-title {
+                font-size: 24px;
             }
         }
     </style>
@@ -114,82 +255,142 @@
 
 <body>
 
-<header>
-    <h1>FoodMood</h1>
-    <p>Detail Resep - Anti-Bosan Menu</p>
-</header>
+    <!-- NAVIGASI -->
+    <header>
 
-<div class="container">
+        <a href="/" class="logo">
+            🍽️ Food<span>Mood</span>
+        </a>
 
-    <a href="{{ url_for('anti_bosan') }}" class="back-link">
-        ← Kembali ke Anti-Bosan Menu
-    </a>
+        <nav class="navigation">
+            <a href="/">Beranda</a>
+            <a href="/ingredient-matcher">Pencocok Bahan</a>
+            <a href="/mood-recommendation">Rekomendasi Mood</a>
+            <a href="/smart-leftover">Pemanfaatan Bahan Sisa</a>
+            <a href="/recipe-rescue">Penyelamat Resep</a>
+            <a href="/anti-bosan">Menu Anti-Bosan</a>
+        </nav>
 
-    <div class="card">
+    </header>
 
-        {% if recipe.image_url %}
-            <img
-                src="{{ recipe.image_url }}"
-                alt="{{ recipe.name }}"
-                class="recipe-image"
-            >
-        {% endif %}
+    <!-- JUDUL HALAMAN -->
+    <section class="page-hero">
 
-        <h2>{{ recipe.name }}</h2>
-
-        <div class="recipe-info">
-            <p><strong>Kategori:</strong> {{ recipe.category }}</p>
-            <p><strong>Asal Resep:</strong> {{ recipe.area or 'Tidak diketahui' }}</p>
+        <div class="page-label">
+            Inspirasi Memasak FoodMood
         </div>
 
-    </div>
+        <h1>Detail Resep</h1>
 
-    <div class="card">
+    </section>
 
-        <h2>Bahan dan Takaran</h2>
+    <!-- KONTEN DETAIL -->
+    <main class="container">
 
-        {% if recipe.ingredients %}
+        <a href="{{ url_for('anti_bosan') }}" class="back-link">
+            ← Kembali ke Menu Anti-Bosan
+        </a>
 
-            <ul class="ingredient-list">
-                {% for ingredient in recipe.ingredients %}
-                    <li>
-                        <strong>{{ ingredient.name }}</strong>
-                        {% if ingredient.measure %}
-                            - {{ ingredient.measure }}
-                        {% endif %}
-                    </li>
-                {% endfor %}
-            </ul>
+        <!-- INFORMASI RESEP -->
+        <section class="card">
 
-        {% else %}
+            {% if recipe.image_url %}
 
-            <div class="empty">
-                Informasi bahan belum tersedia.
+                <img
+                    src="{{ recipe.image_url }}"
+                    alt="{{ recipe.name }}"
+                    class="recipe-image"
+                >
+
+            {% endif %}
+
+            <h2 class="recipe-title">
+                {{ recipe.name }}
+            </h2>
+
+            <span class="category">
+                {{ recipe.category }}
+            </span>
+
+            <div class="recipe-info">
+
+                <p>
+                    <strong>Asal resep:</strong>
+                    {{ recipe.area or 'Tidak diketahui' }}
+                </p>
+
             </div>
 
-        {% endif %}
+        </section>
 
-    </div>
+        <!-- BAHAN DAN TAKARAN -->
+        <section class="card">
 
-    <div class="card">
+            <h2 class="section-title">
+                🥕 Bahan dan Takaran
+            </h2>
 
-        <h2>Cara Memasak</h2>
+            {% if recipe.ingredients %}
 
-        {% if recipe.instructions %}
+                <ul class="ingredient-list">
 
-            <p class="instructions">{{ recipe.instructions }}</p>
+                    {% for ingredient in recipe.ingredients %}
 
-        {% else %}
+                        <li>
 
-            <div class="empty">
-                Cara memasak belum tersedia.
-            </div>
+                            <strong>{{ ingredient.name }}</strong>
 
-        {% endif %}
+                            {% if ingredient.measure %}
+                                - {{ ingredient.measure }}
+                            {% endif %}
 
-    </div>
+                        </li>
 
-</div>
+                    {% endfor %}
+
+                </ul>
+
+            {% else %}
+
+                <div class="empty">
+                    Informasi bahan belum tersedia.
+                </div>
+
+            {% endif %}
+
+        </section>
+
+        <!-- CARA MEMASAK -->
+        <section class="card">
+
+            <h2 class="section-title">
+                🍳 Cara Memasak
+            </h2>
+
+            {% if recipe.instructions %}
+
+                <p class="instructions">
+                    {{ recipe.instructions }}
+                </p>
+
+            {% else %}
+
+                <div class="empty">
+                    Cara memasak belum tersedia.
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer>
+        <strong>🍽️ FoodMood</strong>
+        <p>Sistem Rekomendasi Resep Makanan</p>
+        <p>FoodMood &copy; 2026 | Hak Cipta Dilindungi</p>
+    </footer>
 
 </body>
 </html>

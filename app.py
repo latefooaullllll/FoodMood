@@ -83,6 +83,26 @@ def mood_recommendation():
 
 
 # ==========================================
+# DETAIL RESEP DARI MOOD RECOMMENDATION
+# ==========================================
+
+@app.route("/mood-recommendation/detail/<int:recipe_id>")
+def mood_recipe_detail(recipe_id):
+
+    recipe = get_recipe_detail(recipe_id)
+
+    if not recipe:
+        flash("Detail resep tidak ditemukan.")
+        return redirect(url_for("mood_recommendation"))
+
+    return render_template(
+        "anti_bosan_detail.html",
+        recipe=recipe,
+        source="mood"
+    )
+
+
+# ==========================================
 # 3. SMART LEFTOVER
 # ==========================================
 
@@ -237,7 +257,8 @@ def anti_bosan_detail(recipe_id):
 
     return render_template(
         "anti_bosan_detail.html",
-        recipe=recipe
+        recipe=recipe,
+        source="anti_bosan"
     )
 
 

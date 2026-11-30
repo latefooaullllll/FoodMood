@@ -4,148 +4,326 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recipe Rescue - FoodMood</title>
+    <title>Penyelamat Resep - FoodMood</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 
     <style>
         * {
-            box-sizing: border-box;
             margin: 0;
             padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: Arial, sans-serif;
-            background: #f1f6fc;
-            color: #333;
+            font-family: 'DM Sans', sans-serif;
+            background: #fffaf3;
+            color: #493629;
+            min-height: 100vh;
+        }
+
+        a {
+            text-decoration: none;
         }
 
         header {
-            background: #163b68;
-            color: white;
-            padding: 22px 8%;
+            background: #fffaf3;
+            padding: 18px 7%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid #f0e5d8;
         }
 
-        header h1 {
-            font-size: 27px;
-            margin-bottom: 5px;
+        .logo {
+            color: #493629;
+            font-size: 23px;
+            font-weight: 700;
+            white-space: nowrap;
         }
 
-        header p {
-            color: #dce9f8;
+        .logo span {
+            color: #e99a4b;
         }
+
+        .navigation {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .navigation a {
+            color: #806d5b;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .navigation a:hover,
+        .navigation a.active {
+            color: #df8b3c;
+        }
+
+        /* JUDUL HALAMAN */
+
+        .page-hero {
+            background: #fff2e3;
+            text-align: center;
+            padding: 55px 20px 45px;
+        }
+
+        .page-label {
+            color: #d58a3f;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .page-hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 38px;
+            color: #493629;
+            margin-bottom: 13px;
+        }
+
+        .page-hero p {
+            color: #806d5b;
+            font-size: 14px;
+            line-height: 1.8;
+            max-width: 650px;
+            margin: auto;
+        }
+
+        /* KONTEN */
 
         .container {
-            max-width: 900px;
-            margin: 35px auto;
+            max-width: 950px;
+            margin: 40px auto 65px;
             padding: 0 20px;
-        }
-
-        .back-link {
-            display: inline-block;
-            color: #2166ad;
-            text-decoration: none;
-            margin-bottom: 20px;
-            font-weight: bold;
         }
 
         .card {
             background: white;
-            padding: 28px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #f0e5d8;
+            box-shadow: 0 7px 22px rgba(85, 59, 35, 0.06);
             margin-bottom: 25px;
         }
 
-        h2 {
-            color: #2166ad;
+        .card h2 {
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 23px;
             margin-bottom: 12px;
         }
 
         .description {
-            color: #666;
-            line-height: 1.6;
-            margin-bottom: 22px;
+            color: #907e6c;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 23px;
         }
+
+        /* FORM */
 
         label {
             display: block;
-            font-weight: bold;
-            margin: 17px 0 8px;
+            font-weight: 700;
+            font-size: 14px;
+            margin: 17px 0 9px;
+            color: #594534;
         }
 
         input {
             width: 100%;
-            padding: 13px;
-            border: 1px solid #ccd6e2;
-            border-radius: 7px;
-            font-size: 15px;
+            padding: 14px;
+            border: 1px solid #e7d8c8;
+            border-radius: 10px;
+            background: #fffdf9;
+            color: #493629;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
         }
 
-        button {
-            margin-top: 20px;
-            padding: 13px 22px;
-            background: #2878c7;
+        input:focus {
+            outline: none;
+            border-color: #e99a4b;
+            box-shadow: 0 0 0 3px rgba(233, 154, 75, 0.12);
+        }
+
+        .submit-button {
+            display: inline-block;
+            margin-top: 22px;
+            padding: 13px 23px;
+            background: #e99a4b;
             color: white;
             border: none;
-            border-radius: 7px;
-            font-size: 15px;
+            border-radius: 25px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
             cursor: pointer;
+            transition: 0.2s;
         }
 
-        button:hover {
-            background: #1d5f9e;
+        .submit-button:hover {
+            background: #cf7c30;
+            transform: translateY(-2px);
         }
+
+        /* HASIL ANALISIS */
 
         .result-title {
-            color: #2166ad;
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 25px;
             margin-bottom: 18px;
         }
 
-        .summary {
-            background: #f1f6fc;
-            padding: 16px;
-            border-radius: 8px;
-            margin: 15px 0 22px;
-            line-height: 1.8;
+        .recipe-name {
+            font-family: 'Playfair Display', serif;
+            color: #594534;
+            font-size: 21px;
+            margin-bottom: 8px;
         }
 
+        .category {
+            display: inline-block;
+            background: #fff0df;
+            color: #c47a32;
+            padding: 6px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .summary {
+            background: #fff2e3;
+            border: 1px solid #f3dfc9;
+            padding: 18px;
+            border-radius: 12px;
+            margin: 20px 0 25px;
+            color: #806d5b;
+            font-size: 13px;
+            line-height: 2;
+        }
+
+        .summary strong {
+            color: #c47a32;
+        }
+
+        /* BAGIAN BAHAN */
+
         .section {
-            margin-top: 22px;
+            margin-top: 25px;
+            padding-top: 22px;
+            border-top: 1px solid #f0e5d8;
         }
 
         .section h3 {
-            color: #2166ad;
-            margin-bottom: 12px;
+            font-family: 'Playfair Display', serif;
+            color: #594534;
+            font-size: 18px;
+            margin-bottom: 13px;
         }
 
         .section ul {
-            padding-left: 22px;
-            line-height: 1.9;
+            padding-left: 23px;
+            color: #806d5b;
+            font-size: 13px;
+            line-height: 2;
+        }
+
+        .section p {
+            color: #907e6c;
+            font-size: 13px;
+            line-height: 1.8;
         }
 
         .alternative {
-            background: #f7f9fc;
-            padding: 13px;
-            border-radius: 7px;
-            margin-bottom: 10px;
-            line-height: 1.6;
+            background: #fffaf3;
+            border: 1px solid #f0e5d8;
+            padding: 16px;
+            border-radius: 11px;
+            margin-bottom: 12px;
+            color: #806d5b;
+            font-size: 13px;
+            line-height: 1.8;
         }
+
+        .alternative strong {
+            color: #c47a32;
+            font-size: 14px;
+        }
+
+        /* PESAN RESEP TIDAK DITEMUKAN */
 
         .not-found {
-            background: #fff4e5;
-            color: #865b18;
-            padding: 15px;
-            border-radius: 8px;
+            background: #fff2e3;
+            border: 1px solid #f3dfc9;
+            color: #a56b2e;
+            padding: 20px;
+            border-radius: 12px;
             margin-top: 20px;
+            font-size: 13px;
+            line-height: 1.8;
         }
 
-        @media (max-width: 600px) {
-            .card {
-                padding: 20px;
+        .not-found span {
+            display: block;
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        /* FOOTER */
+
+        footer {
+            text-align: center;
+            padding: 25px 20px;
+            background: #493629;
+            color: #f9e9d8;
+            font-size: 12px;
+        }
+
+        footer p {
+            color: #d7c2ad;
+            margin-top: 5px;
+        }
+
+        /* RESPONSIF */
+
+        @media (max-width: 700px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 17px 6%;
             }
 
-            header {
-                padding: 20px;
+            .navigation {
+                gap: 12px 16px;
+            }
+
+            .navigation a {
+                font-size: 11px;
+            }
+
+            .page-hero {
+                padding: 45px 20px 35px;
+            }
+
+            .page-hero h1 {
+                font-size: 30px;
+            }
+
+            .card {
+                padding: 22px;
             }
         }
     </style>
@@ -153,131 +331,224 @@
 
 <body>
 
-<header>
-    <h1>FoodMood</h1>
-    <p>Penyelamat Resep - Temukan Bahan Pengganti</p>
-</header>
+    <!-- NAVIGASI -->
+    <header>
 
-<div class="container">
+        <a href="/" class="logo">
+            🍽️ Food<span>Mood</span>
+        </a>
 
-    <a href="/" class="back-link">← Kembali ke Beranda</a>
+        <nav class="navigation">
+            <a href="/">Beranda</a>
+            <a href="/ingredient-matcher">Pencocok Bahan</a>
+            <a href="/mood-recommendation">Rekomendasi Mood</a>
+            <a href="/smart-leftover">Pemanfaatan Bahan Sisa</a>
+            <a href="/recipe-rescue" class="active">Penyelamat Resep</a>
+            <a href="/anti-bosan">Menu Anti-Bosan</a>
+        </nav>
 
-    <div class="card">
-        <h2>Penyelamat Resep</h2>
+    </header>
 
-        <p class="description">
+    <!-- JUDUL HALAMAN -->
+    <section class="page-hero">
+
+        <div class="page-label">
+            Jangan Biarkan Bahan Menghalangi
+        </div>
+
+        <h1>🔄 Penyelamat Resep</h1>
+
+        <p>
             Tidak memiliki semua bahan yang dibutuhkan untuk memasak?
-            Masukkan nama resep dan bahan yang tersedia untuk menemukan
-            alternatif bahan pengganti.
+            Temukan alternatif bahan pengganti agar kamu tetap bisa
+            membuat hidangan yang diinginkan.
         </p>
 
-        <form method="POST" action="/recipe-rescue">
+    </section>
 
-            <label for="recipe_name">Nama Resep</label>
-            <input
-                type="text"
-                id="recipe_name"
-                name="recipe_name"
-                placeholder="Contoh: Spanish chicken pie"
-                value="{{ recipe_name }}"
-                required
-            >
+    <!-- KONTEN UTAMA -->
+    <main class="container">
 
-            <label for="ingredients">Bahan yang Tersedia</label>
-            <input
-                type="text"
-                id="ingredients"
-                name="ingredients"
-                placeholder="Contoh: ayam, kentang, bawang bombai, bawang putih"
-                value="{{ ingredients }}"
-                required
-            >
+        <!-- FORM PENCARIAN -->
+        <section class="card">
 
-            <button type="submit">Cari Bahan Pengganti</button>
+            <h2>Temukan Bahan Pengganti</h2>
 
-        </form>
-    </div>
+            <p class="description">
+                Masukkan nama resep yang ingin dibuat dan bahan makanan
+                yang tersedia di rumah. FoodMood akan menganalisis
+                bahan yang belum tersedia dan memberikan rekomendasi pengganti.
+            </p>
 
-    {% if result %}
+            <form method="POST" action="/recipe-rescue">
 
-    <div class="card">
+                <label for="recipe_name">Nama resep</label>
 
-        <h2 class="result-title">Hasil Analisis Resep</h2>
+                <input
+                    type="text"
+                    id="recipe_name"
+                    name="recipe_name"
+                    placeholder="Contoh: Spanish chicken pie"
+                    value="{{ recipe_name }}"
+                    required
+                >
 
-        <h3>{{ result.name }}</h3>
-        <p>Kategori: {{ result.category }}</p>
+                <label for="ingredients">Bahan makanan yang tersedia</label>
 
-        <div class="summary">
-            <strong>Total bahan resep:</strong>
-            {{ result.total_ingredients }}<br>
+                <input
+                    type="text"
+                    id="ingredients"
+                    name="ingredients"
+                    placeholder="Contoh: ayam, kentang, bawang bombai, bawang putih"
+                    value="{{ ingredients }}"
+                    required
+                >
 
-            <strong>Bahan yang tersedia:</strong>
-            {{ result.matched_ingredients|length }}<br>
+                <button type="submit" class="submit-button">
+                    Cari Bahan Pengganti →
+                </button>
 
-            <strong>Bahan yang belum tersedia:</strong>
-            {{ result.missing_ingredients|length }}
-        </div>
+            </form>
 
-        <div class="section">
-            <h3>✓ Bahan yang Tersedia</h3>
+        </section>
 
-            {% if result.matched_ingredients %}
-                <ul>
-                    {% for ingredient in result.matched_ingredients %}
-                        <li>{{ ingredient }}</li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <p>Belum ada bahan yang cocok.</p>
-            {% endif %}
-        </div>
+        <!-- HASIL ANALISIS -->
+        {% if result %}
 
-        <div class="section">
-            <h3>✗ Bahan yang Belum Tersedia</h3>
+            <section class="card">
 
-            {% if result.missing_ingredients %}
-                <ul>
-                    {% for ingredient in result.missing_ingredients %}
-                        <li>{{ ingredient }}</li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <p>Semua bahan resep sudah tersedia!</p>
-            {% endif %}
-        </div>
+                <h2 class="result-title">Hasil Analisis Resep</h2>
 
-        <div class="section">
-            <h3>💡 Rekomendasi Bahan Pengganti</h3>
+                <h3 class="recipe-name">{{ result.name }}</h3>
 
-            {% if result.rescue_results %}
-                {% for item in result.rescue_results %}
-                    <div class="alternative">
-                        <strong>{{ item.ingredient }}</strong><br>
+                <span class="category">
+                    {{ result.category }}
+                </span>
 
-                        {% if item.alternatives %}
-                            Alternatif:
-                            {{ item.alternatives|join(', ') }}
-                        {% else %}
-                            Alternatif belum tersedia.
-                        {% endif %}
-                    </div>
-                {% endfor %}
-            {% else %}
-                <p>Tidak ada bahan yang perlu diganti.</p>
-            {% endif %}
-        </div>
+                <div class="summary">
 
-    </div>
+                    <strong>Total bahan resep:</strong>
+                    {{ result.total_ingredients }}
+                    <br>
 
-    {% elif recipe_name and ingredients %}
+                    <strong>Bahan yang tersedia:</strong>
+                    {{ result.matched_ingredients|length }}
+                    <br>
 
-    <div class="not-found">
-        Resep tidak ditemukan. Periksa kembali nama resep yang dimasukkan.
-    </div>
+                    <strong>Bahan yang belum tersedia:</strong>
+                    {{ result.missing_ingredients|length }}
 
-    {% endif %}
+                </div>
 
-</div>
+                <!-- BAHAN TERSEDIA -->
+                <div class="section">
+
+                    <h3>✓ Bahan yang Tersedia</h3>
+
+                    {% if result.matched_ingredients %}
+
+                        <ul>
+                            {% for ingredient in result.matched_ingredients %}
+                                <li>{{ ingredient }}</li>
+                            {% endfor %}
+                        </ul>
+
+                    {% else %}
+
+                        <p>Belum ada bahan yang cocok dengan resep.</p>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- BAHAN BELUM TERSEDIA -->
+                <div class="section">
+
+                    <h3>✗ Bahan yang Belum Tersedia</h3>
+
+                    {% if result.missing_ingredients %}
+
+                        <ul>
+                            {% for ingredient in result.missing_ingredients %}
+                                <li>{{ ingredient }}</li>
+                            {% endfor %}
+                        </ul>
+
+                    {% else %}
+
+                        <p>Semua bahan resep sudah tersedia!</p>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- REKOMENDASI PENGGANTI -->
+                <div class="section">
+
+                    <h3>💡 Rekomendasi Bahan Pengganti</h3>
+
+                    {% if result.rescue_results %}
+
+                        {% for item in result.rescue_results %}
+
+                            <div class="alternative">
+
+                                <strong>{{ item.ingredient }}</strong>
+                                <br>
+
+                                {% if item.alternatives %}
+
+                                    Alternatif bahan:
+                                    {{ item.alternatives|join(', ') }}
+
+                                {% else %}
+
+                                    Alternatif bahan belum tersedia.
+
+                                {% endif %}
+
+                            </div>
+
+                        {% endfor %}
+
+                    {% else %}
+
+                        <p>
+                            Tidak ada bahan yang perlu diganti.
+                            Semua bahan resep sudah tersedia.
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            </section>
+
+        {% elif recipe_name and ingredients %}
+
+            <div class="not-found">
+
+                <span>🍽️</span>
+
+                <strong>Resep tidak ditemukan.</strong>
+
+                <p>
+                    Periksa kembali nama resep yang dimasukkan
+                    atau coba gunakan nama resep lainnya.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer>
+        <strong>🍽️ FoodMood</strong>
+        <p>Sistem Rekomendasi Resep Makanan</p>
+        <p>FoodMood &copy; 2026 | Hak Cipta Dilindungi</p>
+    </footer>
 
 </body>
 </html>

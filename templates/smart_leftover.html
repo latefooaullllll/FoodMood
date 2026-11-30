@@ -4,7 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Leftover - FoodMood</title>
+    <title>Pemanfaatan Bahan Sisa - FoodMood</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 
     <style>
         * {
@@ -14,182 +18,378 @@
         }
 
         body {
-            font-family: Arial, sans-serif;
-            background: #f1f6fc;
-            color: #263445;
+            font-family: 'DM Sans', sans-serif;
+            background: #fffaf3;
+            color: #493629;
+            min-height: 100vh;
+        }
+
+        a {
+            text-decoration: none;
         }
 
         header {
-            background: #163b68;
-            color: white;
-            padding: 22px 8%;
+            background: #fffaf3;
+            padding: 18px 7%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid #f0e5d8;
         }
 
-        header h1 {
-            font-size: 25px;
+        .logo {
+            color: #493629;
+            font-size: 23px;
+            font-weight: 700;
+            white-space: nowrap;
         }
+
+        .logo span {
+            color: #e99a4b;
+        }
+
+        .navigation {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .navigation a {
+            color: #806d5b;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .navigation a:hover,
+        .navigation a.active {
+            color: #df8b3c;
+        }
+
+        /* BAGIAN JUDUL */
+
+        .page-hero {
+            background: #fff2e3;
+            text-align: center;
+            padding: 55px 20px 45px;
+        }
+
+        .page-label {
+            color: #d58a3f;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .page-hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 38px;
+            color: #493629;
+            margin-bottom: 13px;
+        }
+
+        .page-hero p {
+            color: #806d5b;
+            font-size: 14px;
+            line-height: 1.8;
+            max-width: 650px;
+            margin: auto;
+        }
+
+        /* KONTEN */
 
         .container {
             max-width: 1050px;
-            margin: 35px auto;
+            margin: 40px auto 65px;
             padding: 0 20px;
         }
 
-        .back-link {
-            display: inline-block;
-            margin-bottom: 20px;
-            color: #2166ad;
-            text-decoration: none;
-            font-weight: bold;
+        .section-heading {
+            margin-bottom: 18px;
         }
 
-        .back-link:hover {
-            text-decoration: underline;
+        .section-heading h2 {
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 25px;
+            margin-bottom: 7px;
         }
+
+        .section-heading p {
+            color: #907e6c;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        /* FORM */
 
         .form-card {
             background: white;
             padding: 30px;
-            border-radius: 14px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
-            margin-bottom: 30px;
+            border-radius: 16px;
+            border: 1px solid #f0e5d8;
+            box-shadow: 0 7px 22px rgba(85, 59, 35, 0.06);
+            margin-bottom: 40px;
         }
 
         .form-card h2 {
-            color: #2166ad;
-            margin-bottom: 12px;
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 23px;
+            margin-bottom: 10px;
         }
 
-        .form-card p {
-            color: #65758b;
-            line-height: 1.6;
-            margin-bottom: 22px;
+        .form-card > p {
+            color: #907e6c;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 23px;
         }
 
         label {
             display: block;
-            font-weight: bold;
-            margin-bottom: 9px;
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 11px;
+            color: #594534;
         }
 
         input {
             width: 100%;
-            padding: 13px;
-            border: 1px solid #cbd8e8;
-            border-radius: 8px;
-            font-size: 15px;
+            padding: 14px;
+            border: 1px solid #e7d8c8;
+            border-radius: 10px;
+            background: #fffdf9;
+            color: #493629;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
         }
 
-        button {
-            margin-top: 18px;
-            padding: 13px 24px;
-            background: #2878c7;
+        input:focus {
+            outline: none;
+            border-color: #e99a4b;
+            box-shadow: 0 0 0 3px rgba(233, 154, 75, 0.12);
+        }
+
+        .submit-button {
+            display: inline-block;
+            background: #e99a4b;
             color: white;
             border: none;
-            border-radius: 8px;
-            font-size: 15px;
-            font-weight: bold;
+            padding: 13px 23px;
+            border-radius: 25px;
             cursor: pointer;
+            margin-top: 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.2s;
         }
 
-        button:hover {
-            background: #1d5f9f;
+        .submit-button:hover {
+            background: #cf7c30;
+            transform: translateY(-2px);
         }
 
-        .result-heading {
-            color: #2166ad;
-            margin-bottom: 18px;
-        }
+        /* HASIL */
 
         .result-info {
-            background: #e4effb;
-            padding: 15px 18px;
-            border-radius: 9px;
-            margin-bottom: 20px;
-            line-height: 1.7;
+            background: #fff2e3;
+            border: 1px solid #f3dfc9;
+            padding: 17px 20px;
+            border-radius: 12px;
+            margin-bottom: 23px;
+            color: #806d5b;
+            font-size: 13px;
+            line-height: 1.9;
         }
+
+        .result-info strong {
+            color: #c47a32;
+        }
+
+        /* KARTU RESEP */
 
         .recipe-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 20px;
+            gap: 22px;
         }
 
         .recipe-card {
             background: white;
-            border-radius: 12px;
+            border-radius: 15px;
             overflow: hidden;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+            border: 1px solid #f0e5d8;
+            box-shadow: 0 5px 17px rgba(85, 59, 35, 0.05);
+            transition: 0.25s;
+        }
+
+        .recipe-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(85, 59, 35, 0.1);
         }
 
         .recipe-card img {
             width: 100%;
-            height: 180px;
+            height: 185px;
             object-fit: cover;
+            background: #fff2e3;
+        }
+
+        .image-placeholder {
+            width: 100%;
+            height: 185px;
+            background: #fff0df;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
         }
 
         .recipe-content {
-            padding: 18px;
+            padding: 20px;
         }
 
         .recipe-content h3 {
-            color: #2166ad;
-            font-size: 18px;
-            margin-bottom: 12px;
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 19px;
+            line-height: 1.4;
+            margin-bottom: 13px;
         }
 
-        .recipe-content p {
-            color: #65758b;
-            font-size: 14px;
+        .recipe-content > p {
+            color: #806d5b;
+            font-size: 12px;
             margin-top: 8px;
-            line-height: 1.5;
-        }
-
-        .percentage {
-            margin-top: 14px;
-            padding: 12px;
-            background: #e4effb;
-            border-radius: 8px;
-            color: #2166ad;
-            font-weight: bold;
             line-height: 1.7;
         }
 
+        .recipe-content strong {
+            color: #594534;
+        }
+
+        /* INFORMASI PEMANFAATAN */
+
+        .percentage {
+            margin-top: 16px;
+            padding: 15px;
+            background: #fff2e3;
+            border: 1px solid #f3dfc9;
+            border-radius: 10px;
+            color: #806d5b;
+            font-size: 12px;
+            line-height: 2;
+        }
+
+        .percentage strong {
+            color: #c47a32;
+        }
+
+        /* DAFTAR BAHAN */
+
         .ingredient-list {
-            margin-top: 14px;
+            margin-top: 18px;
+            padding-top: 15px;
+            border-top: 1px solid #f0e5d8;
         }
 
         .ingredient-list h4 {
-            color: #263445;
-            font-size: 14px;
-            margin-bottom: 7px;
+            color: #594534;
+            font-size: 13px;
+            margin-bottom: 9px;
         }
 
         .ingredient-list ul {
             padding-left: 20px;
-            color: #65758b;
-            font-size: 14px;
+            color: #806d5b;
+            font-size: 12px;
+            line-height: 1.9;
+        }
+
+        .ingredient-list p {
+            color: #806d5b;
+            font-size: 12px;
             line-height: 1.7;
         }
 
+        /* PESAN KOSONG */
+
         .empty-message {
             background: white;
-            padding: 25px;
-            border-radius: 10px;
-            color: #65758b;
+            padding: 35px 20px;
+            border: 1px solid #f0e5d8;
+            border-radius: 14px;
+            color: #907e6c;
             text-align: center;
+            line-height: 1.8;
+            font-size: 14px;
+            box-shadow: 0 5px 17px rgba(85, 59, 35, 0.05);
         }
+
+        .empty-icon {
+            display: block;
+            font-size: 38px;
+            margin-bottom: 12px;
+        }
+
+        /* FOOTER */
 
         footer {
             text-align: center;
-            padding: 25px;
-            color: #718096;
-            font-size: 13px;
+            padding: 25px 20px;
+            background: #493629;
+            color: #f9e9d8;
+            font-size: 12px;
         }
 
-        @media (max-width: 600px) {
+        footer p {
+            color: #d7c2ad;
+            margin-top: 5px;
+        }
+
+        /* RESPONSIF */
+
+        @media (max-width: 700px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 17px 6%;
+            }
+
+            .navigation {
+                gap: 12px 16px;
+            }
+
+            .navigation a {
+                font-size: 11px;
+            }
+
+            .page-hero {
+                padding: 45px 20px 35px;
+            }
+
+            .page-hero h1 {
+                font-size: 30px;
+            }
+
+            .container {
+                margin-top: 30px;
+            }
+
             .form-card {
                 padding: 22px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .recipe-grid {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -197,28 +397,59 @@
 
 <body>
 
+    <!-- NAVIGASI -->
     <header>
-        <h1>🍽️ FoodMood</h1>
-    </header>
 
-    <main class="container">
-
-        <a href="/" class="back-link">
-            ← Kembali ke Beranda
+        <a href="/" class="logo">
+            🍽️ Food<span>Mood</span>
         </a>
 
+        <nav class="navigation">
+            <a href="/">Beranda</a>
+            <a href="/ingredient-matcher">Pencocok Bahan</a>
+            <a href="/mood-recommendation">Rekomendasi Mood</a>
+            <a href="/smart-leftover" class="active">Pemanfaatan Bahan Sisa</a>
+            <a href="/recipe-rescue">Penyelamat Resep</a>
+            <a href="/anti-bosan">Menu Anti-Bosan</a>
+        </nav>
+
+    </header>
+
+    <!-- JUDUL HALAMAN -->
+    <section class="page-hero">
+
+        <div class="page-label">
+            Masak Tanpa Membuang Bahan
+        </div>
+
+        <h1>🥬 Pemanfaatan Bahan Sisa</h1>
+
+        <p>
+            Masih punya bahan makanan tersisa di rumah?
+            Masukkan bahan yang tersedia dan temukan inspirasi
+            resep agar makanan tidak terbuang sia-sia.
+        </p>
+
+    </section>
+
+    <!-- KONTEN UTAMA -->
+    <main class="container">
+
+        <!-- FORM INPUT -->
         <section class="form-card">
-            <h2>🥕 Smart Leftover</h2>
+
+            <h2>Manfaatkan Bahan yang Tersedia</h2>
 
             <p>
-                Manfaatkan bahan makanan yang masih tersisa di rumah.
-                Masukkan bahan yang tersedia dan FoodMood akan
-                merekomendasikan resep yang dapat dibuat.
+                Tuliskan bahan makanan yang masih kamu miliki.
+                FoodMood akan mencarikan resep yang dapat dibuat
+                menggunakan bahan-bahan tersebut.
             </p>
 
             <form method="POST">
+
                 <label for="leftovers">
-                    Masukkan bahan makanan yang tersedia
+                    Bahan makanan yang tersedia
                 </label>
 
                 <input
@@ -230,125 +461,183 @@
                     required
                 >
 
-                <button type="submit">
-                    Cari Rekomendasi Resep
+                <button type="submit" class="submit-button">
+                    Cari Rekomendasi Resep →
                 </button>
+
             </form>
+
         </section>
 
+        <!-- HASIL REKOMENDASI -->
         {% if leftovers %}
-            <h2 class="result-heading">
-                Hasil Rekomendasi Resep
-            </h2>
 
-            <div class="result-info">
-                Bahan yang tersedia:
-                <strong>{{ leftovers }}</strong>
-                <br>
+            <section class="result-section">
 
-                Jumlah resep ditemukan:
-                <strong>{{ results|length }}</strong>
-            </div>
+                <div class="section-heading">
+                    <h2>Resep yang Ditemukan</h2>
 
-            {% if results %}
-                <div class="recipe-grid">
+                    <p>
+                        Berikut resep yang dapat memanfaatkan bahan makananmu.
+                    </p>
+                </div>
 
-                    {% for recipe in results %}
-                        <article class="recipe-card">
+                <div class="result-info">
+                    Bahan yang tersedia:
+                    <strong>{{ leftovers }}</strong>
+                    <br>
 
-                            {% if recipe.image_url %}
-                                <img
-                                    src="{{ recipe.image_url }}"
-                                    alt="{{ recipe.name }}"
-                                    loading="lazy"
-                                >
-                            {% endif %}
+                    Jumlah resep ditemukan:
+                    <strong>{{ results|length }} resep</strong>
+                </div>
 
-                            <div class="recipe-content">
+                {% if results %}
 
-                                <h3>{{ recipe.name }}</h3>
+                    <div class="recipe-grid">
 
-                                <p>
-                                    <strong>Kategori:</strong>
-                                    {{ recipe.category }}
-                                </p>
+                        {% for recipe in results %}
 
-                                <p>
-                                    <strong>Asal:</strong>
-                                    {{ recipe.area or 'Tidak diketahui' }}
-                                </p>
+                            <article class="recipe-card">
 
-                                <div class="percentage">
-                                    Bahan sisa dimanfaatkan:
-                                    {{ recipe.used_count }}
-                                    dari
-                                    {{ recipe.total_leftovers }}
-                                    <br>
+                                {% if recipe.image_url %}
 
-                                    Persentase pemanfaatan:
-                                    {{ recipe.utilization_percentage }}%
-                                    <br>
+                                    <img
+                                        src="{{ recipe.image_url }}"
+                                        alt="{{ recipe.name }}"
+                                        loading="lazy"
+                                    >
 
-                                    Kecocokan bahan resep:
-                                    {{ recipe.match_percentage }}%
-                                </div>
+                                {% else %}
 
-                                <div class="ingredient-list">
-                                    <h4>Bahan sisa yang digunakan:</h4>
+                                    <div class="image-placeholder">
+                                        🍲
+                                    </div>
 
-                                    <ul>
-                                        {% for ingredient in recipe.used_ingredients %}
-                                            <li>{{ ingredient }}</li>
-                                        {% endfor %}
-                                    </ul>
-                                </div>
+                                {% endif %}
 
-                                <div class="ingredient-list">
-                                    <h4>Bahan sisa yang belum digunakan:</h4>
+                                <div class="recipe-content">
 
-                                    {% if recipe.unused_leftovers %}
+                                    <h3>{{ recipe.name }}</h3>
+
+                                    <p>
+                                        <strong>Kategori:</strong>
+                                        {{ recipe.category }}
+                                    </p>
+
+                                    <p>
+                                        <strong>Asal resep:</strong>
+                                        {{ recipe.area or 'Tidak diketahui' }}
+                                    </p>
+
+                                    <div class="percentage">
+
+                                        <strong>Bahan sisa dimanfaatkan:</strong>
+                                        {{ recipe.used_count }}
+                                        dari
+                                        {{ recipe.total_leftovers }}
+
+                                        <br>
+
+                                        <strong>Persentase pemanfaatan:</strong>
+                                        {{ recipe.utilization_percentage }}%
+
+                                        <br>
+
+                                        <strong>Kecocokan bahan resep:</strong>
+                                        {{ recipe.match_percentage }}%
+
+                                    </div>
+
+                                    <div class="ingredient-list">
+
+                                        <h4>Bahan sisa yang digunakan</h4>
+
                                         <ul>
-                                            {% for ingredient in recipe.unused_leftovers %}
+                                            {% for ingredient in recipe.used_ingredients %}
                                                 <li>{{ ingredient }}</li>
                                             {% endfor %}
                                         </ul>
-                                    {% else %}
-                                        <p>Semua bahan sisa berhasil dimanfaatkan.</p>
-                                    {% endif %}
+
+                                    </div>
+
+                                    <div class="ingredient-list">
+
+                                        <h4>Bahan sisa yang belum digunakan</h4>
+
+                                        {% if recipe.unused_leftovers %}
+
+                                            <ul>
+                                                {% for ingredient in recipe.unused_leftovers %}
+                                                    <li>{{ ingredient }}</li>
+                                                {% endfor %}
+                                            </ul>
+
+                                        {% else %}
+
+                                            <p>
+                                                Semua bahan sisa berhasil dimanfaatkan.
+                                            </p>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                    <div class="ingredient-list">
+
+                                        <h4>Bahan resep yang masih dibutuhkan</h4>
+
+                                        {% if recipe.missing_ingredients %}
+
+                                            <ul>
+                                                {% for ingredient in recipe.missing_ingredients %}
+                                                    <li>{{ ingredient }}</li>
+                                                {% endfor %}
+                                            </ul>
+
+                                        {% else %}
+
+                                            <p>
+                                                Semua bahan resep sudah tersedia.
+                                            </p>
+
+                                        {% endif %}
+
+                                    </div>
+
                                 </div>
 
-                                <div class="ingredient-list">
-                                    <h4>Bahan resep yang masih dibutuhkan:</h4>
+                            </article>
 
-                                    {% if recipe.missing_ingredients %}
-                                        <ul>
-                                            {% for ingredient in recipe.missing_ingredients %}
-                                                <li>{{ ingredient }}</li>
-                                            {% endfor %}
-                                        </ul>
-                                    {% else %}
-                                        <p>Semua bahan resep sudah tersedia.</p>
-                                    {% endif %}
-                                </div>
+                        {% endfor %}
 
-                            </div>
-                        </article>
-                    {% endfor %}
+                    </div>
 
-                </div>
+                {% else %}
 
-            {% else %}
-                <div class="empty-message">
-                    Belum ditemukan resep yang sesuai dengan bahan tersebut.
-                    Silakan masukkan bahan lainnya.
-                </div>
-            {% endif %}
+                    <div class="empty-message">
+                        <span class="empty-icon">🍽️</span>
+
+                        <strong>Belum ditemukan resep yang sesuai.</strong>
+
+                        <p>
+                            Coba masukkan bahan makanan lainnya
+                            untuk mendapatkan rekomendasi resep.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </section>
+
         {% endif %}
 
     </main>
 
+    <!-- FOOTER -->
     <footer>
-        FoodMood - Rekomendasi Resep Makanan
+        <strong>🍽️ FoodMood</strong>
+        <p>Sistem Rekomendasi Resep Makanan</p>
+        <p>FoodMood &copy; 2026 | Hak Cipta Dilindungi</p>
     </footer>
 
 </body>
