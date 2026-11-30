@@ -7,11 +7,28 @@ from services.recommendation import (
     translate_category
 )
 
+from services.translator import translate_text
 
-def recommend_by_leftovers(leftover_ingredients):
+
+DEFAULT_LIMIT = 10
+
+
+def translate_ingredient_cached(name, cache):
+    """Menerjemahkan bahan satu kali untuk setiap nama bahan."""
+
+    if not name:
+        return name
+
+    if name not in cache:
+        cache[name] = translate_ingredient(name)
+
+    return cache[name] or name
+
+
+def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
     """
-    Merekomendasikan resep berdasarkan jumlah
-    bahan sisa yang dapat dimanfaatkan.
+    Merekomendasikan resep berdasarkan jumlah bahan sisa
+    yang dapat dimanfaatkan.
     """
 
     if not leftover_ingredients:
@@ -45,14 +62,13 @@ def recommend_by_leftovers(leftover_ingredients):
                 ON r.id = ri.recipe_id
             JOIN ingredients i
                 ON ri.ingredient_id = i.id
-            ORDER BY r.name
         """)
 
         rows = cursor.fetchall()
 
         recipes = {}
 
-        # Mengelompokkan bahan berdasarkan resep
+        # Mengelompokkan bahan berdasarkan resep.
         for row in rows:
             recipe_id = row["id"]
 
@@ -61,7 +77,7 @@ def recommend_by_leftovers(leftover_ingredients):
                     "id": recipe_id,
                     "meal_id": row["meal_id"],
                     "name": row["name"],
-                    "category": translate_category(row["category"]),
+                    "category": row["category"],
                     "area": row["area"],
                     "image_url": row["image_url"],
                     "ingredients": set()
@@ -73,7 +89,9 @@ def recommend_by_leftovers(leftover_ingredients):
 
         recommendations = []
 
-        # Menghitung bahan sisa yang dapat digunakan
+        total_leftovers = len(available_ingredients)
+
+        # Menghitung kecocokan tanpa melakukan penerjemahan dahulu.
         for recipe in recipes.values():
             recipe_ingredients = recipe["ingredients"]
 
@@ -82,7 +100,6 @@ def recommend_by_leftovers(leftover_ingredients):
             )
 
             used_count = len(used_leftovers)
-            total_leftovers = len(available_ingredients)
 
             if used_count == 0:
                 continue
@@ -107,22 +124,21 @@ def recommend_by_leftovers(leftover_ingredients):
                 "utilization_percentage": round(
                     utilization_percentage, 2
                 ),
-                "match_percentage": round(match_percentage, 2),
-                "used_ingredients": sorted([
-                    translate_ingredient(item)
-                    for item in used_leftovers
-                ]),
-                "unused_leftovers": sorted([
-                    translate_ingredient(item)
-                    for item in available_ingredients - recipe_ingredients
-                ]),
-                "missing_ingredients": sorted([
-                    translate_ingredient(item)
-                    for item in recipe_ingredients - available_ingredients
-                ])
+                "match_percentage": round(
+                    match_percentage, 2
+                ),
+
+                # Simpan data bahan mentah dahulu.
+                "used_ingredients": sorted(used_leftovers),
+                "unused_leftovers": sorted(
+                    available_ingredients - recipe_ingredients
+                ),
+                "missing_ingredients": sorted(
+                    recipe_ingredients - available_ingredients
+                )
             })
 
-        # Prioritas utama: jumlah bahan sisa yang digunakan
+        # Mengurutkan rekomendasi terbaik.
         recommendations.sort(
             key=lambda item: (
                 item["used_count"],
@@ -132,13 +148,52 @@ def recommend_by_leftovers(leftover_ingredients):
             reverse=True
         )
 
-        return recommendations
+        # Ambil hanya 10 resep terbaik sebelum penerjemahan.
+        top_recommendations = recommendations[:limit]
+
+        # Cache penerjemahan selama proses rekomendasi.
+        ingredient_cache = {}
+        text_cache = {}
+
+        # Menerjemahkan hanya hasil yang akan ditampilkan.
+        for recipe in top_recommendations:
+
+            recipe["name"] = translate_text(
+                recipe["name"]
+            )
+
+            recipe["category"] = translate_category(
+                recipe["category"]
+            )
+
+            if recipe["area"]:
+                recipe["area"] = translate_text(
+                    recipe["area"]
+                )
+
+            recipe["used_ingredients"] = sorted([
+                translate_ingredient_cached(item, ingredient_cache)
+                for item in recipe["used_ingredients"]
+            ])
+
+            recipe["unused_leftovers"] = sorted([
+                translate_ingredient_cached(item, ingredient_cache)
+                for item in recipe["unused_leftovers"]
+            ])
+
+            recipe["missing_ingredients"] = sorted([
+                translate_ingredient_cached(item, ingredient_cache)
+                for item in recipe["missing_ingredients"]
+            ])
+
+        return top_recommendations
 
     finally:
         conn.close()
 
 
 if __name__ == "__main__":
+
     print("=== FOODMOOD: REKOMENDASI BAHAN SISA ===")
 
     input_bahan = input(
@@ -155,12 +210,12 @@ if __name__ == "__main__":
     hasil = recommend_by_leftovers(bahan_sisa)
 
     print(f"\nBahan tersisa: {', '.join(bahan_sisa)}")
-    print(f"Total resep ditemukan: {len(hasil)}")
+    print(f"Total resep ditampilkan: {len(hasil)}")
 
     if not hasil:
         print("\nBelum ditemukan resep yang sesuai.")
 
-    for index, recipe in enumerate(hasil[:10], start=1):
+    for index, recipe in enumerate(hasil, start=1):
         print(f"\n{index}. {recipe['name']}")
         print(f"Kategori: {recipe['category']}")
 

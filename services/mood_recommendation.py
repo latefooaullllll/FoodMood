@@ -1,5 +1,6 @@
 
 from database.db import get_connection
+from services.translator import translate_text
 
 
 # Pilihan mood dalam Bahasa Indonesia
@@ -9,6 +10,10 @@ AVAILABLE_MOODS = [
     "berkuah",
     "ringan"
 ]
+
+
+# Jumlah rekomendasi yang ditampilkan
+DEFAULT_LIMIT = 10
 
 
 # Terjemahan kategori resep
@@ -31,23 +36,36 @@ KATEGORI_INDONESIA = {
 
 
 def translate_category(category):
-    """Menerjemahkan kategori resep ke Bahasa Indonesia."""
+    """Menerjemahkan kategori menggunakan kamus lokal."""
+
     if not category:
         return "Tidak diketahui"
 
-    return KATEGORI_INDONESIA.get(
-        category.strip().lower(),
-        category
-    )
+    original = str(category).strip()
+    normalized = original.lower()
+
+    translated = KATEGORI_INDONESIA.get(normalized)
+
+    if translated:
+        return translated
+
+    result = translate_text(original)
+
+    return result
 
 
-def recommend_by_mood(mood):
+def recommend_by_mood(mood, limit=DEFAULT_LIMIT):
     """Mengambil rekomendasi resep berdasarkan mood pengguna."""
 
-    mood = mood.strip().lower()
+    mood = str(mood or "").strip().lower()
 
     if mood not in AVAILABLE_MOODS:
         return []
+
+    try:
+        limit = max(1, int(limit))
+    except (TypeError, ValueError):
+        limit = DEFAULT_LIMIT
 
     conn = get_connection()
 
@@ -68,7 +86,8 @@ def recommend_by_mood(mood):
                 ON r.id = rt.recipe_id
             WHERE LOWER(rt.tag) = ?
             ORDER BY r.name
-        """, (mood,))
+            LIMIT ?
+        """, (mood, limit))
 
         rows = cursor.fetchall()
 
@@ -78,9 +97,9 @@ def recommend_by_mood(mood):
             recommendations.append({
                 "id": row["id"],
                 "meal_id": row["meal_id"],
-                "name": row["name"],
+                "name": translate_text(row["name"]),
                 "category": translate_category(row["category"]),
-                "area": row["area"],
+                "area": translate_text(row["area"]) if row["area"] else "",
                 "image_url": row["image_url"],
                 "mood": row["mood"].capitalize()
             })
@@ -110,14 +129,15 @@ if __name__ == "__main__":
 
     if pilihan not in mood_options:
         print("Pilihan tidak valid.")
+
     else:
         mood = mood_options[pilihan]
         hasil = recommend_by_mood(mood)
 
         print(f"\n=== REKOMENDASI MOOD: {mood.upper()} ===")
-        print(f"Total resep ditemukan: {len(hasil)}")
+        print(f"Total resep ditampilkan: {len(hasil)}")
 
-        for index, recipe in enumerate(hasil[:10], start=1):
+        for index, recipe in enumerate(hasil, start=1):
             print(f"\n{index}. {recipe['name']}")
             print(f"Kategori: {recipe['category']}")
             print(f"Asal: {recipe['area']}")

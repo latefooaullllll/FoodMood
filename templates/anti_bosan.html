@@ -67,9 +67,16 @@
             margin-bottom: 20px;
         }
 
+        .refresh-form {
+            margin: 15px 0 20px;
+        }
+
         .recipe-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(230px, 1fr)
+            );
             gap: 20px;
             margin-top: 20px;
         }
@@ -112,7 +119,9 @@
             margin-bottom: 15px;
         }
 
-        button {
+        button,
+        .detail-button {
+            display: block;
             width: 100%;
             padding: 11px;
             background: #2878c7;
@@ -121,10 +130,21 @@
             border-radius: 7px;
             font-size: 14px;
             cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            margin-top: 10px;
         }
 
-        button:hover {
+        button:hover,
+        .detail-button:hover {
             background: #1d5f9e;
+        }
+
+        .refresh-button {
+            display: inline-block;
+            width: auto;
+            padding: 11px 18px;
+            margin-top: 0;
         }
 
         .history-list {
@@ -147,6 +167,18 @@
 
         .history-item small {
             color: #888;
+        }
+
+        .history-item a {
+            display: inline-block;
+            margin-top: 8px;
+            color: #2166ad;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .history-item a:hover {
+            text-decoration: underline;
         }
 
         .empty {
@@ -199,6 +231,7 @@
     {% endwith %}
 
     <div class="card">
+
         <h2>Anti-Bosan Menu</h2>
 
         <p class="description">
@@ -209,6 +242,16 @@
         </p>
 
         <h2>Rekomendasi Resep</h2>
+
+        <form
+            method="POST"
+            action="{{ url_for('refresh_anti_bosan') }}"
+            class="refresh-form"
+        >
+            <button type="submit" class="refresh-button">
+                Cari Rekomendasi Baru
+            </button>
+        </form>
 
         {% if recommendations %}
 
@@ -237,8 +280,10 @@
                                 Kategori: {{ recipe.category }}
                             </p>
 
-                            <form method="POST" action="/anti-bosan">
-
+                            <form
+                                method="POST"
+                                action="{{ url_for('anti_bosan') }}"
+                            >
                                 <input
                                     type="hidden"
                                     name="recipe_id"
@@ -248,8 +293,17 @@
                                 <button type="submit">
                                     Pilih Resep Ini
                                 </button>
-
                             </form>
+
+                            <a
+                                class="detail-button"
+                                href="{{ url_for(
+                                    'anti_bosan_detail',
+                                    recipe_id=recipe.id
+                                ) }}"
+                            >
+                                Lihat Detail Resep
+                            </a>
 
                         </div>
 
@@ -287,11 +341,22 @@
 
                         <strong>{{ item.name }}</strong><br>
 
-                        <span>Kategori: {{ item.category }}</span><br>
+                        <span>
+                            Kategori: {{ item.category }}
+                        </span><br>
 
                         <small>
                             Dipilih: {{ item.selected_at }}
-                        </small>
+                        </small><br>
+
+                        <a
+                            href="{{ url_for(
+                                'anti_bosan_detail',
+                                recipe_id=item.id
+                            ) }}"
+                        >
+                            Lihat Detail Resep →
+                        </a>
 
                     </div>
 

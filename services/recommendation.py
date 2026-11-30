@@ -1,5 +1,6 @@
 
 from database.db import get_connection
+from services.translator import translate_text
 
 
 # ==========================================
@@ -9,6 +10,7 @@ from database.db import get_connection
 MIN_MATCHED_INGREDIENTS = 2
 MIN_MATCH_PERCENTAGE = 20
 CATEGORY_BONUS = 15
+DEFAULT_LIMIT = 10
 
 
 # ==========================================
@@ -126,7 +128,6 @@ ALIAS_BAHAN = {
     "cabai merah": "red chilli",
     "daun ketumbar": "cilantro",
     "buncis besar": "runner beans",
-    "jamur tiram": "oyster mushrooms",
     "kaldu ayam": "chicken stock",
     "kaldu ikan": "fish stock",
     "dada ayam": "chicken breast",
@@ -138,7 +139,6 @@ ALIAS_BAHAN = {
     "pure tomat": "tomato puree",
     "yoghurt yunani": "greek yogurt",
     "krim asam": "sour cream",
-    "tepung serbaguna": "all purpose flour",
     "jagung utuh": "corn on the cob",
     "kacang pinus": "pine nuts",
     "cuka balsamik": "balsamic vinegar",
@@ -158,7 +158,6 @@ ALIAS_BAHAN = {
     "daging babi cincang": "minced pork",
     "kaki katak": "frogs legs",
     "krim fermentasi": "creme fraiche",
-    "krim kental": "heavy cream",
     "jintan putih": "cumin",
     "jintan putih bubuk": "ground cumin",
     "kale": "kale",
@@ -199,7 +198,6 @@ ALIAS_JAMAK = {
     "tinned tomatos": "tinned tomatoes",
     "green olive": "green olives",
     "black olive": "black olives",
-    "jalapenos": "jalapeno",
     "jalapenos": "jalapeno",
 }
 
@@ -407,37 +405,64 @@ def normalize_ingredient(name):
     return name
 
 
+# ==========================================
+# FUNGSI TERJEMAHAN
+# ==========================================
+
 def translate_ingredient(name):
-    """Mengubah nama bahan menjadi Bahasa Indonesia."""
+    """Menerjemahkan nama bahan menggunakan kamus lokal."""
+
+    if not name:
+        return name
 
     normalized = normalize_ingredient(name)
 
-    return NAMA_BAHAN_INDONESIA.get(
-        normalized,
-        str(name).strip().capitalize()
-    )
+    translated = NAMA_BAHAN_INDONESIA.get(normalized)
+
+    if translated:
+        return translated
+
+    result = translate_text(str(name).strip())
+
+    if not result or result.strip().lower() == str(name).strip().lower():
+        return str(name).strip().capitalize()
+
+    return result
 
 
 def translate_category(category):
-    """Mengubah kategori resep menjadi Bahasa Indonesia."""
+    """Menerjemahkan kategori resep."""
 
     if not category:
         return "Lain-lain"
 
-    normalized = str(category).strip().lower()
+    original = str(category).strip()
+    normalized = original.lower()
 
-    return KATEGORI_INDONESIA.get(
-        normalized,
-        str(category).strip()
-    )
+    translated = KATEGORI_INDONESIA.get(normalized)
+
+    if translated:
+        return translated
+
+    result = translate_text(original)
+
+    if not result or result.strip().lower() == original.lower():
+        return original
+
+    return result
 
 
 # ==========================================
 # FUNGSI REKOMENDASI RESEP
 # ==========================================
 
-def recommend_by_ingredients(user_ingredients):
-    """Memberikan rekomendasi resep berdasarkan bahan yang tersedia."""
+def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
+    """Memberikan rekomendasi resep berdasarkan bahan tersedia."""
+
+    try:
+        limit = max(1, int(limit))
+    except (TypeError, ValueError):
+        limit = DEFAULT_LIMIT
 
     bahan_tersedia = {
         normalize_ingredient(bahan)
@@ -453,6 +478,7 @@ def recommend_by_ingredients(user_ingredients):
     try:
         cursor = conn.cursor()
 
+        # Mengambil seluruh resep dan bahan dalam satu query.
         cursor.execute("""
             SELECT
                 r.id,
@@ -460,31 +486,46 @@ def recommend_by_ingredients(user_ingredients):
                 r.name,
                 r.category,
                 r.area,
-                r.image_url
+                r.image_url,
+                i.name AS ingredient_name
             FROM recipes r
+            LEFT JOIN recipe_ingredients ri
+                ON r.id = ri.recipe_id
+            LEFT JOIN ingredients i
+                ON ri.ingredient_id = i.id
+            ORDER BY r.id
         """)
 
-        recipes = cursor.fetchall()
+        rows = cursor.fetchall()
+
+        # Mengelompokkan bahan berdasarkan resep.
+        resep_data = {}
+
+        for row in rows:
+            recipe_id = row["id"]
+
+            if recipe_id not in resep_data:
+                resep_data[recipe_id] = {
+                    "id": recipe_id,
+                    "meal_id": row["meal_id"],
+                    "name": row["name"],
+                    "category": row["category"],
+                    "area": row["area"],
+                    "image_url": row["image_url"],
+                    "ingredients": set()
+                }
+
+            if row["ingredient_name"]:
+                resep_data[recipe_id]["ingredients"].add(
+                    normalize_ingredient(row["ingredient_name"])
+                )
 
         hasil_rekomendasi = []
 
-        for recipe in recipes:
-            cursor.execute("""
-                SELECT i.name
-                FROM ingredients i
-                JOIN recipe_ingredients ri
-                    ON i.id = ri.ingredient_id
-                WHERE ri.recipe_id = ?
-            """, (recipe["id"],))
+        # Menghitung kecocokan seluruh resep.
+        for recipe in resep_data.values():
 
-            bahan_resep_asli = [
-                row["name"] for row in cursor.fetchall()
-            ]
-
-            bahan_resep = {
-                normalize_ingredient(bahan)
-                for bahan in bahan_resep_asli
-            }
+            bahan_resep = recipe["ingredients"]
 
             if not bahan_resep:
                 continue
@@ -515,7 +556,7 @@ def recommend_by_ingredients(user_ingredients):
                 "id": recipe["id"],
                 "meal_id": recipe["meal_id"],
                 "name": recipe["name"],
-                "category": translate_category(recipe["category"]),
+                "category": recipe["category"],
                 "area": recipe["area"],
                 "image_url": recipe["image_url"],
                 "matched_count": jumlah_cocok,
@@ -523,18 +564,11 @@ def recommend_by_ingredients(user_ingredients):
                 "match_percentage": round(persentase_cocok, 2),
                 "category_bonus": bonus_kategori,
                 "priority_score": round(skor_prioritas, 2),
-
-                "matched_ingredients": sorted([
-                    translate_ingredient(bahan)
-                    for bahan in bahan_cocok
-                ]),
-
-                "missing_ingredients": sorted([
-                    translate_ingredient(bahan)
-                    for bahan in bahan_belum_ada
-                ]),
+                "matched_ingredients": sorted(bahan_cocok),
+                "missing_ingredients": sorted(bahan_belum_ada)
             })
 
+        # Mengurutkan rekomendasi berdasarkan skor tertinggi.
         hasil_rekomendasi.sort(
             key=lambda item: (
                 item["priority_score"],
@@ -543,6 +577,59 @@ def recommend_by_ingredients(user_ingredients):
             ),
             reverse=True
         )
+
+        # Mengambil 10 resep terbaik sebelum proses terjemahan.
+        hasil_rekomendasi = hasil_rekomendasi[:limit]
+
+        # Cache untuk menghindari terjemahan teks yang sama.
+        cache_terjemahan = {}
+
+        def terjemahkan_dengan_cache(teks):
+            if not teks:
+                return ""
+
+            teks = str(teks).strip()
+
+            if teks not in cache_terjemahan:
+                cache_terjemahan[teks] = translate_text(teks)
+
+            hasil = cache_terjemahan[teks]
+
+            if not hasil:
+                return teks
+
+            return hasil
+
+        def bahan_indonesia(nama):
+            if nama in NAMA_BAHAN_INDONESIA:
+                return NAMA_BAHAN_INDONESIA[nama]
+
+            return translate_ingredient(nama)
+
+        # Menerjemahkan hasil rekomendasi teratas saja.
+        for recipe in hasil_rekomendasi:
+
+            recipe["name"] = terjemahkan_dengan_cache(
+                recipe["name"]
+            )
+
+            recipe["category"] = translate_category(
+                recipe["category"]
+            )
+
+            recipe["area"] = terjemahkan_dengan_cache(
+                recipe["area"]
+            ) if recipe["area"] else ""
+
+            recipe["matched_ingredients"] = sorted([
+                bahan_indonesia(bahan)
+                for bahan in recipe["matched_ingredients"]
+            ])
+
+            recipe["missing_ingredients"] = sorted([
+                bahan_indonesia(bahan)
+                for bahan in recipe["missing_ingredients"]
+            ])
 
         return hasil_rekomendasi
 
@@ -567,6 +654,7 @@ if __name__ == "__main__":
 
     print("=== HASIL REKOMENDASI FOODMOOD ===")
     print("Bahan tersedia:", ", ".join(bahan_uji))
+    print("Total resep ditampilkan:", len(hasil))
 
     if not hasil:
         print("\nBelum ditemukan resep yang sesuai.")

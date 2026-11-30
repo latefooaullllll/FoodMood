@@ -1,6 +1,12 @@
 
 from database.db import get_connection
-from services.recommendation import translate_ingredient, translate_category
+
+from services.recommendation import (
+    translate_ingredient,
+    translate_category
+)
+
+from services.translator import translate_text
 
 
 # Daftar alternatif bahan makanan
@@ -69,7 +75,7 @@ INGREDIENT_ALIASES = {
 }
 
 
-# Terjemahan tambahan untuk bahan yang belum ada di kamus utama
+# Terjemahan tambahan untuk bahan makanan
 TERJEMAHAN_BAHAN = {
     "chicken": "Ayam",
     "garlic": "Bawang putih",
@@ -114,6 +120,9 @@ def normalize_ingredient(name):
 def translate_food_name(name):
     """Mengubah nama bahan menjadi bahasa Indonesia."""
 
+    if not name:
+        return name
+
     normalized = name.strip().lower()
 
     if normalized in TERJEMAHAN_BAHAN:
@@ -124,7 +133,7 @@ def translate_food_name(name):
     if translated and translated.lower() != normalized:
         return translated
 
-    return name
+    return translate_text(name)
 
 
 def rescue_recipe(recipe_name, available_ingredients):
@@ -184,10 +193,32 @@ def rescue_recipe(recipe_name, available_ingredients):
         normalized = normalize_ingredient(ingredient)
 
         if normalized in available:
-            matched.append(translate_food_name(ingredient))
+            matched.append(ingredient)
         else:
             missing.append(ingredient)
 
+    # Cache terjemahan lokal selama satu proses rekomendasi
+    translation_cache = {}
+
+    def get_translated_name(name):
+        if name not in translation_cache:
+            translation_cache[name] = translate_food_name(name)
+
+        return translation_cache[name]
+
+    # Menerjemahkan bahan yang tersedia
+    translated_matched = [
+        get_translated_name(item)
+        for item in matched
+    ]
+
+    # Menerjemahkan bahan yang belum tersedia
+    translated_missing = [
+        get_translated_name(item)
+        for item in missing
+    ]
+
+    # Membuat daftar alternatif bahan
     rescue_results = []
 
     for ingredient in missing:
@@ -198,23 +229,20 @@ def rescue_recipe(recipe_name, available_ingredients):
         )
 
         rescue_results.append({
-            "ingredient": translate_food_name(ingredient),
+            "ingredient": get_translated_name(ingredient),
             "alternatives": [
-                translate_food_name(item)
+                get_translated_name(item)
                 for item in alternatives
             ]
         })
 
     return {
         "meal_id": recipe["meal_id"],
-        "name": recipe["name"],
+        "name": translate_text(recipe["name"]),
         "category": translate_category(recipe["category"]),
         "total_ingredients": len(recipe_ingredients),
-        "matched_ingredients": matched,
-        "missing_ingredients": [
-            translate_food_name(item)
-            for item in missing
-        ],
+        "matched_ingredients": translated_matched,
+        "missing_ingredients": translated_missing,
         "rescue_results": rescue_results
     }
 

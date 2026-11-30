@@ -1,15 +1,27 @@
 
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    session
+)
 
 from services.recommendation import recommend_by_ingredients
 from services.mood_recommendation import recommend_by_mood
 from services.leftover_recommendation import recommend_by_leftovers
 from services.recipe_rescue import rescue_recipe
+
 from services.anti_bosan import (
     get_anti_bosan_recommendations,
+    get_anti_bosan_recommendations_by_ids,
+    get_recipe_detail,
     record_recipe_selection,
     get_recent_history
 )
+
 
 app = Flask(__name__)
 app.secret_key = "foodmood-secret-key"
@@ -20,7 +32,10 @@ def home():
     return render_template("index.html")
 
 
-# 1. Ingredient Matcher
+# ==========================================
+# 1. INGREDIENT MATCHER
+# ==========================================
+
 @app.route("/ingredient-matcher", methods=["GET", "POST"])
 def ingredient_matcher():
     results = []
@@ -45,7 +60,10 @@ def ingredient_matcher():
     )
 
 
-# 2. Mood-Based Recommendation
+# ==========================================
+# 2. MOOD-BASED RECOMMENDATION
+# ==========================================
+
 @app.route("/mood-recommendation", methods=["GET", "POST"])
 def mood_recommendation():
     results = []
@@ -64,7 +82,10 @@ def mood_recommendation():
     )
 
 
-# 3. Smart Leftover
+# ==========================================
+# 3. SMART LEFTOVER
+# ==========================================
+
 @app.route("/smart-leftover", methods=["GET", "POST"])
 def smart_leftover():
     results = []
@@ -89,7 +110,10 @@ def smart_leftover():
     )
 
 
-# 4. Recipe Rescue
+# ==========================================
+# 4. RECIPE RESCUE
+# ==========================================
+
 @app.route("/recipe-rescue", methods=["GET", "POST"])
 def recipe_rescue():
     result = None
@@ -119,26 +143,101 @@ def recipe_rescue():
     )
 
 
-# 5. Anti-Bosan Menu
+# ==========================================
+# 5. ANTI-BOSAN MENU
+# ==========================================
+
 @app.route("/anti-bosan", methods=["GET", "POST"])
 def anti_bosan():
+
+    # Ketika pengguna memilih resep.
     if request.method == "POST":
+
         recipe_id = request.form.get("recipe_id", type=int)
 
         if recipe_id and record_recipe_selection(recipe_id):
+
             flash("Resep berhasil disimpan ke riwayat!")
-        else:
-            flash("Gagal menyimpan pilihan resep.")
+
+            return redirect(
+                url_for("anti_bosan_detail", recipe_id=recipe_id)
+            )
+
+        flash("Gagal menyimpan pilihan resep.")
 
         return redirect(url_for("anti_bosan"))
 
-    recommendations = get_anti_bosan_recommendations()
+    # Ambil ID rekomendasi yang tersimpan di session.
+    recipe_ids = session.get("anti_bosan_recipe_ids")
+
+    if recipe_ids:
+
+        recommendations = get_anti_bosan_recommendations_by_ids(
+            recipe_ids
+        )
+
+        # Jika data rekomendasi sudah tidak tersedia,
+        # buat daftar rekomendasi baru.
+        if not recommendations:
+
+            recommendations = get_anti_bosan_recommendations()
+
+            session["anti_bosan_recipe_ids"] = [
+                recipe["id"] for recipe in recommendations
+            ]
+
+    else:
+
+        recommendations = get_anti_bosan_recommendations()
+
+        session["anti_bosan_recipe_ids"] = [
+            recipe["id"] for recipe in recommendations
+        ]
+
     history = get_recent_history()
 
     return render_template(
         "anti_bosan.html",
         recommendations=recommendations,
         history=history
+    )
+
+
+# ==========================================
+# MEMBUAT REKOMENDASI BARU
+# ==========================================
+
+@app.route("/anti-bosan/refresh", methods=["POST"])
+def refresh_anti_bosan():
+
+    recommendations = get_anti_bosan_recommendations()
+
+    session["anti_bosan_recipe_ids"] = [
+        recipe["id"] for recipe in recommendations
+    ]
+
+    flash("Rekomendasi resep berhasil diperbarui!")
+
+    return redirect(url_for("anti_bosan"))
+
+
+# ==========================================
+# DETAIL RESEP ANTI-BOSAN
+# ==========================================
+
+@app.route("/anti-bosan/detail/<int:recipe_id>")
+def anti_bosan_detail(recipe_id):
+
+    recipe = get_recipe_detail(recipe_id)
+
+    if not recipe:
+        flash("Detail resep tidak ditemukan.")
+
+        return redirect(url_for("anti_bosan"))
+
+    return render_template(
+        "anti_bosan_detail.html",
+        recipe=recipe
     )
 
 

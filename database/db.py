@@ -64,7 +64,7 @@ def init_db():
         )
     """)
 
-    # Riwayat rekomendasi resep untuk fitur Anti-Bosan Menu
+    # Riwayat rekomendasi resep
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS recommendation_history (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,13 +74,25 @@ def init_db():
         )
     """)
 
+    # Cache terjemahan instruksi resep
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS recipe_instruction_translations (
+            recipe_id INTEGER PRIMARY KEY,
+            source_instructions TEXT NOT NULL,
+            translated_instructions TEXT NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (recipe_id) REFERENCES recipes(id)
+        )
+    """)
+
     conn.commit()
     conn.close()
 
-    print("Database FoodMood berhasil dibuat!")
+    print("Database FoodMood berhasil diperbarui!")
     print(
         "Tabel recipes, ingredients, recipe_ingredients, "
-        "recipe_tags, dan recommendation_history siap digunakan."
+        "recipe_tags, recommendation_history, dan "
+        "recipe_instruction_translations siap digunakan."
     )
 
 
