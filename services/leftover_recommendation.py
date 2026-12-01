@@ -14,7 +14,7 @@ DEFAULT_LIMIT = 10
 
 
 def translate_ingredient_cached(name, cache):
-    """Menerjemahkan bahan satu kali untuk setiap nama bahan."""
+    """Menerjemahkan bahan tanpa mengulang terjemahan yang sama."""
 
     if not name:
         return name
@@ -34,10 +34,15 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
     if not leftover_ingredients:
         return []
 
+    try:
+        limit = max(1, int(limit))
+    except (TypeError, ValueError):
+        limit = DEFAULT_LIMIT
+
     available_ingredients = {
         normalize_ingredient(item)
         for item in leftover_ingredients
-        if item and item.strip()
+        if item and str(item).strip()
     }
 
     if not available_ingredients:
@@ -64,12 +69,10 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
                 ON ri.ingredient_id = i.id
         """)
 
-        rows = cursor.fetchall()
-
         recipes = {}
 
         # Mengelompokkan bahan berdasarkan resep.
-        for row in rows:
+        for row in cursor.fetchall():
             recipe_id = row["id"]
 
             if recipe_id not in recipes:
@@ -88,12 +91,14 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
             )
 
         recommendations = []
-
         total_leftovers = len(available_ingredients)
 
-        # Menghitung kecocokan tanpa melakukan penerjemahan dahulu.
+        # Menghitung kecocokan bahan setiap resep.
         for recipe in recipes.values():
             recipe_ingredients = recipe["ingredients"]
+
+            if not recipe_ingredients:
+                continue
 
             used_leftovers = (
                 recipe_ingredients & available_ingredients
@@ -124,11 +129,7 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
                 "utilization_percentage": round(
                     utilization_percentage, 2
                 ),
-                "match_percentage": round(
-                    match_percentage, 2
-                ),
-
-                # Simpan data bahan mentah dahulu.
+                "match_percentage": round(match_percentage, 2),
                 "used_ingredients": sorted(used_leftovers),
                 "unused_leftovers": sorted(
                     available_ingredients - recipe_ingredients
@@ -138,7 +139,7 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
                 )
             })
 
-        # Mengurutkan rekomendasi terbaik.
+        # Mengurutkan resep berdasarkan hasil terbaik.
         recommendations.sort(
             key=lambda item: (
                 item["used_count"],
@@ -148,18 +149,16 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
             reverse=True
         )
 
-        # Ambil hanya 10 resep terbaik sebelum penerjemahan.
-        top_recommendations = recommendations[:limit]
+        # Mengambil resep terbaik sebelum diterjemahkan.
+        recommendations = recommendations[:limit]
 
-        # Cache penerjemahan selama proses rekomendasi.
         ingredient_cache = {}
-        text_cache = {}
 
-        # Menerjemahkan hanya hasil yang akan ditampilkan.
-        for recipe in top_recommendations:
-
-            recipe["name"] = translate_text(
-                recipe["name"]
+        # Menerjemahkan informasi resep.
+        for recipe in recommendations:
+            recipe["name"] = (
+                translate_text(recipe["name"])
+                or recipe["name"]
             )
 
             recipe["category"] = translate_category(
@@ -167,8 +166,9 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
             )
 
             if recipe["area"]:
-                recipe["area"] = translate_text(
-                    recipe["area"]
+                recipe["area"] = (
+                    translate_text(recipe["area"])
+                    or recipe["area"]
                 )
 
             recipe["used_ingredients"] = sorted([
@@ -186,7 +186,7 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
                 for item in recipe["missing_ingredients"]
             ])
 
-        return top_recommendations
+        return recommendations
 
     finally:
         conn.close()

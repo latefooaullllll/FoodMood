@@ -343,7 +343,6 @@ Daging kepiting berbumbu juga dapat dimasukkan kembali ke dalam cangkang kepitin
             instructions,
             translated
         )
-
     else:
         print(
             f"Terjemahan resep ID {recipe_id} belum lengkap. "

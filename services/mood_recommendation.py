@@ -11,10 +11,8 @@ AVAILABLE_MOODS = [
     "ringan"
 ]
 
-
 # Jumlah rekomendasi yang ditampilkan
 DEFAULT_LIMIT = 10
-
 
 # Terjemahan kategori resep
 KATEGORI_INDONESIA = {
@@ -42,16 +40,13 @@ def translate_category(category):
         return "Tidak diketahui"
 
     original = str(category).strip()
-    normalized = original.lower()
-
-    translated = KATEGORI_INDONESIA.get(normalized)
+    translated = KATEGORI_INDONESIA.get(original.lower())
 
     if translated:
         return translated
 
     result = translate_text(original)
-
-    return result if result else original
+    return result or original
 
 
 def translate_recipe(row):
@@ -62,21 +57,13 @@ def translate_recipe(row):
         "meal_id": row["meal_id"],
         "name": translate_text(row["name"]),
         "category": translate_category(row["category"]),
-        "area": (
-            translate_text(row["area"])
-            if row["area"]
-            else ""
-        ),
+        "area": translate_text(row["area"]) if row["area"] else "",
         "image_url": row["image_url"],
         "mood": row["mood"].capitalize()
     }
 
 
-def recommend_by_mood(
-    mood,
-    limit=DEFAULT_LIMIT,
-    exclude_ids=None
-):
+def recommend_by_mood(mood, limit=DEFAULT_LIMIT, exclude_ids=None):
     """
     Mengambil rekomendasi berdasarkan mood.
 
@@ -94,19 +81,15 @@ def recommend_by_mood(
     except (TypeError, ValueError):
         limit = DEFAULT_LIMIT
 
-    if exclude_ids is None:
-        exclude_ids = []
-
-    # Pastikan ID unik dan berupa integer.
+    # Menyiapkan ID resep yang perlu dikecualikan.
     excluded_ids = []
 
-    for recipe_id in exclude_ids:
+    for recipe_id in exclude_ids or []:
         try:
             recipe_id = int(recipe_id)
 
             if recipe_id not in excluded_ids:
                 excluded_ids.append(recipe_id)
-
         except (TypeError, ValueError):
             continue
 
@@ -115,64 +98,37 @@ def recommend_by_mood(
     try:
         cursor = conn.cursor()
 
+        query = """
+            SELECT
+                r.id,
+                r.meal_id,
+                r.name,
+                r.category,
+                r.area,
+                r.image_url,
+                rt.tag AS mood
+            FROM recipes r
+            JOIN recipe_tags rt
+                ON r.id = rt.recipe_id
+            WHERE LOWER(rt.tag) = ?
+        """
+
+        parameters = [mood]
+
         if excluded_ids:
-            placeholders = ",".join(
-                "?" for _ in excluded_ids
-            )
+            placeholders = ",".join("?" for _ in excluded_ids)
+            query += f" AND r.id NOT IN ({placeholders})"
+            parameters.extend(excluded_ids)
 
-            query = f"""
-                SELECT
-                    r.id,
-                    r.meal_id,
-                    r.name,
-                    r.category,
-                    r.area,
-                    r.image_url,
-                    rt.tag AS mood
-                FROM recipes r
-                JOIN recipe_tags rt
-                    ON r.id = rt.recipe_id
-                WHERE LOWER(rt.tag) = ?
-                  AND r.id NOT IN ({placeholders})
-                ORDER BY RANDOM()
-                LIMIT ?
-            """
-
-            parameters = (
-                [mood]
-                + excluded_ids
-                + [limit]
-            )
-
-        else:
-            query = """
-                SELECT
-                    r.id,
-                    r.meal_id,
-                    r.name,
-                    r.category,
-                    r.area,
-                    r.image_url,
-                    rt.tag AS mood
-                FROM recipes r
-                JOIN recipe_tags rt
-                    ON r.id = rt.recipe_id
-                WHERE LOWER(rt.tag) = ?
-                ORDER BY RANDOM()
-                LIMIT ?
-            """
-
-            parameters = [mood, limit]
+        query += " ORDER BY RANDOM() LIMIT ?"
+        parameters.append(limit)
 
         cursor.execute(query, parameters)
-        rows = cursor.fetchall()
 
-        recommendations = [
+        return [
             translate_recipe(row)
-            for row in rows
+            for row in cursor.fetchall()
         ]
-
-        return recommendations
 
     finally:
         conn.close()
@@ -185,12 +141,9 @@ def get_mood_recommendations_by_ids(recipe_ids):
     lalu kembali ke halaman rekomendasi.
     """
 
-    if not recipe_ids:
-        return []
-
     valid_ids = []
 
-    for recipe_id in recipe_ids:
+    for recipe_id in recipe_ids or []:
         try:
             valid_ids.append(int(recipe_id))
         except (TypeError, ValueError):
@@ -204,10 +157,7 @@ def get_mood_recommendations_by_ids(recipe_ids):
     try:
         cursor = conn.cursor()
 
-        placeholders = ",".join(
-            "?" for _ in valid_ids
-        )
-
+        placeholders = ",".join("?" for _ in valid_ids)
         order_conditions = " ".join(
             f"WHEN ? THEN {index}"
             for index, _ in enumerate(valid_ids)
@@ -229,16 +179,13 @@ def get_mood_recommendations_by_ids(recipe_ids):
             ORDER BY CASE r.id {order_conditions} END
         """
 
-        parameters = (
-            valid_ids + valid_ids
-        )
+        parameters = valid_ids + valid_ids
 
         cursor.execute(query, parameters)
-        rows = cursor.fetchall()
 
         return [
             translate_recipe(row)
-            for row in rows
+            for row in cursor.fetchall()
         ]
 
     finally:
@@ -248,7 +195,6 @@ def get_mood_recommendations_by_ids(recipe_ids):
 if __name__ == "__main__":
 
     print("=== FOODMOOD: REKOMENDASI BERDASARKAN MOOD ===")
-
     print("\nPilihan mood:")
 
     for index, mood in enumerate(AVAILABLE_MOODS, start=1):
@@ -265,7 +211,6 @@ if __name__ == "__main__":
 
     if pilihan not in mood_options:
         print("Pilihan tidak valid.")
-
     else:
         mood = mood_options[pilihan]
         hasil = recommend_by_mood(mood)

@@ -1,10 +1,15 @@
 ﻿
+import logging
 import re
-import time
 import threading
+import time
 
-from deep_translator import MyMemoryTranslator, GoogleTranslator
+from deep_translator import GoogleTranslator, MyMemoryTranslator
+
 from database.db import get_connection
+
+
+logger = logging.getLogger(__name__)
 
 
 # ==========================================
@@ -33,7 +38,7 @@ _api_lock = threading.Lock()
 # ==========================================
 
 def init_translation_cache():
-    """Membuat tabel cache jika belum tersedia."""
+    """Membuat tabel cache terjemahan jika belum tersedia."""
 
     global _cache_initialized
 
@@ -99,6 +104,7 @@ def get_cached_translation(text):
         with _cache_lock:
             if result:
                 translated = result["translated_text"]
+
                 _translation_cache[text] = translated
                 _missing_translation_cache.discard(text)
 
@@ -122,15 +128,22 @@ def save_translations(translations):
     if not translations:
         return
 
-    valid_translations = {
-        text: translated
-        for text, translated in translations.items()
-        if (
-            text
-            and translated
-            and translated.strip() != text.strip()
-        )
-    }
+    valid_translations = {}
+
+    for text, translated in translations.items():
+        if not text or not translated:
+            continue
+
+        text = str(text).strip()
+        translated = str(translated).strip()
+
+        if not text or not translated:
+            continue
+
+        if translated == text:
+            continue
+
+        valid_translations[text] = translated
 
     if not valid_translations:
         return
@@ -180,7 +193,10 @@ def save_translation(text, translated_text):
 def split_text(text, max_length=MAX_CHUNK_LENGTH):
     """Memecah teks panjang menjadi beberapa bagian."""
 
-    text = text.strip()
+    text = str(text).strip()
+
+    if max_length < 1:
+        raise ValueError("max_length harus lebih besar dari 0.")
 
     if len(text) <= max_length:
         return [text]
@@ -209,6 +225,7 @@ def split_text(text, max_length=MAX_CHUNK_LENGTH):
 
                 if len(current_part) + len(addition) <= max_length:
                     current_part += addition
+
                 else:
                     if current_part:
                         chunks.append(current_part)
@@ -224,6 +241,7 @@ def split_text(text, max_length=MAX_CHUNK_LENGTH):
 
         if len(current_chunk) + len(addition) <= max_length:
             current_chunk += addition
+
         else:
             if current_chunk:
                 chunks.append(current_chunk)
@@ -241,7 +259,7 @@ def split_text(text, max_length=MAX_CHUNK_LENGTH):
 # ==========================================
 
 def wait_before_request():
-    """Mengatur jeda antarpermintaan penerjemah."""
+    """Mengatur jeda minimum antarpermintaan penerjemah."""
 
     global _last_request_time
 
@@ -258,7 +276,9 @@ def wait_before_request():
 # ==========================================
 
 def get_mymemory_language(language):
-    language = language.lower().strip()
+    """Mengubah kode bahasa menjadi format yang dikenali MyMemory."""
+
+    language = str(language or "").lower().strip()
 
     language_mapping = {
         "id": "indonesian",
@@ -279,12 +299,9 @@ def get_mymemory_language(language):
 # ==========================================
 
 def is_valid_translation(original, translated):
-    """
-    Memastikan hasil terjemahan benar-benar berbeda
-    dari teks sumber dan tidak kosong.
-    """
+    """Memastikan hasil terjemahan tidak kosong dan berbeda dari sumber."""
 
-    if not translated:
+    if translated is None:
         return False
 
     translated = str(translated).strip()
@@ -292,7 +309,9 @@ def is_valid_translation(original, translated):
     if not translated:
         return False
 
-    if translated.casefold() == str(original).strip().casefold():
+    original = str(original or "").strip()
+
+    if translated.casefold() == original.casefold():
         return False
 
     return True
@@ -303,13 +322,15 @@ def is_valid_translation(original, translated):
 # ==========================================
 
 def translate_online(text, source="en", target="id"):
-    """Menerjemahkan menggunakan Google, lalu MyMemory."""
+    """Menerjemahkan menggunakan Google Translator, lalu MyMemory."""
 
     global _google_cooldown_until
     global _mymemory_cooldown_until
 
-    if not text or not text.strip():
+    if not text or not str(text).strip():
         return None
+
+    text = str(text).strip()
 
     with _api_lock:
 
@@ -329,15 +350,15 @@ def translate_online(text, source="en", target="id"):
                 result = translator.translate(text)
 
                 if is_valid_translation(text, result):
-                    return result.strip()
+                    return str(result).strip()
 
-                print(
+                logger.warning(
                     "GoogleTranslator memberikan hasil "
                     "yang belum berubah. Mencoba MyMemory."
                 )
 
-            except Exception as error:
-                print(f"GoogleTranslator gagal: {error}")
+            except Exception:
+                logger.exception("GoogleTranslator gagal.")
 
                 _google_cooldown_until = (
                     time.monotonic() + PROVIDER_COOLDOWN
@@ -359,15 +380,15 @@ def translate_online(text, source="en", target="id"):
                 result = translator.translate(text)
 
                 if is_valid_translation(text, result):
-                    return result.strip()
+                    return str(result).strip()
 
-                print(
-                    "MyMemory juga belum memberikan "
-                    "hasil terjemahan yang berbeda."
+                logger.warning(
+                    "MyMemory belum memberikan hasil "
+                    "terjemahan yang berbeda."
                 )
 
-            except Exception as error:
-                print(f"MyMemory gagal: {error}")
+            except Exception:
+                logger.exception("MyMemory gagal.")
 
                 _mymemory_cooldown_until = (
                     time.monotonic() + PROVIDER_COOLDOWN
@@ -384,8 +405,8 @@ def translate_chunks_with_status(text, source="en", target="id"):
     """
     Menerjemahkan potongan teks secara terpisah.
 
-    Hasil yang berhasil langsung disimpan ke cache.
-    Potongan yang gagal tidak disimpan.
+    Bagian yang berhasil langsung disimpan ke cache.
+    Bagian yang gagal tetap menggunakan teks asli.
     """
 
     if not text or not str(text).strip():
@@ -425,7 +446,7 @@ def translate_chunks_with_status(text, source="en", target="id"):
         )
 
         if is_valid_translation(chunk, translated):
-            translated = translated.strip()
+            translated = str(translated).strip()
 
             translated_chunks.append(translated)
 
@@ -454,8 +475,8 @@ def translate_instructions_with_status(text):
     Menerjemahkan instruksi memasak.
 
     Mengembalikan:
-    - hasil terjemahan
-    - status keberhasilan seluruh bagian
+    - Hasil terjemahan.
+    - Status keberhasilan seluruh bagian.
     """
 
     if not text or not str(text).strip():
@@ -526,7 +547,7 @@ def translate_instructions_with_status(text):
 
 
 def translate_instructions(text):
-    """Fungsi penerjemahan instruksi tanpa status tambahan."""
+    """Menerjemahkan instruksi tanpa mengembalikan status tambahan."""
 
     result, _ = translate_instructions_with_status(text)
 
@@ -590,7 +611,7 @@ def translate_text(text, source="en", target="id"):
 # ==========================================
 
 def translate_to_english(text):
-    """Menerjemahkan teks ke bahasa Inggris."""
+    """Menerjemahkan teks masukan pengguna ke bahasa Inggris."""
 
     if not text or not str(text).strip():
         return None
@@ -611,9 +632,9 @@ def translate_to_english(text):
 
     if (
         is_valid_translation(text, translated)
-        and len(translated.strip()) <= len(text) * 3
+        and len(str(translated).strip()) <= len(text) * 3
     ):
-        result = translated.strip()
+        result = str(translated).strip()
 
         save_translation(cache_key, result)
 
@@ -627,6 +648,8 @@ def translate_to_english(text):
 # ==========================================
 
 if __name__ == "__main__":
+
+    logging.basicConfig(level=logging.INFO)
 
     print("=== PENGUJIAN PENERJEMAH FOODMOOD ===")
 

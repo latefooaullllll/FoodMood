@@ -305,16 +305,10 @@ INGREDIENT_ALTERNATIVES = {
     "fresh cream": ["cooking cream"],
     "parmesan cheese": ["cheddar cheese"],
     "spring onions": ["chives"],
-
-    # Alternatif untuk Banana Pancakes
     "banana": ["applesauce"],
-
-    # Baking powder dapat diganti dengan kombinasi soda kue
-    # dan cream of tartar, bukan soda kue saja.
     "baking powder": [
         "baking soda and cream of tartar"
     ],
-
     "pecan nuts": ["walnuts", "almonds"],
     "raspberry": ["strawberries", "blueberries"],
     "vanilla extract": ["vanilla essence"]
@@ -460,17 +454,12 @@ def normalize_ingredient(name):
     index = 0
 
     while index < len(words):
-        matched_descriptor = False
-
         if index + 1 < len(words):
             two_words = " ".join(words[index:index + 2])
 
             if two_words in descriptors:
                 index += 2
-                matched_descriptor = True
-
-        if matched_descriptor:
-            continue
+                continue
 
         if words[index] in descriptors:
             index += 1
@@ -480,9 +469,6 @@ def normalize_ingredient(name):
         index += 1
 
     simplified = " ".join(filtered_words).strip()
-
-    if simplified in INGREDIENT_ALIASES:
-        return INGREDIENT_ALIASES[simplified]
 
     return INGREDIENT_ALIASES.get(simplified, simplified)
 
@@ -521,9 +507,7 @@ def ingredient_matches(recipe_ingredient, available_ingredients):
         if recipe_name == available_name:
             return True
 
-        available_family = get_ingredient_family(available)
-
-        if recipe_family == available_family:
+        if recipe_family == get_ingredient_family(available):
             return True
 
     return False
@@ -590,12 +574,7 @@ def normalize_recipe_name(name):
         reverse=True
     ):
         pattern = r"\b" + re.escape(phrase) + r"\b"
-
-        normalized = re.sub(
-            pattern,
-            replacement,
-            normalized
-        )
+        normalized = re.sub(pattern, replacement, normalized)
 
     words = []
 
@@ -603,8 +582,7 @@ def normalize_recipe_name(name):
         if word in STOP_WORDS or word in RECIPE_STOP_WORDS:
             continue
 
-        word = RECIPE_WORD_ALIASES.get(word, word)
-        words.append(word)
+        words.append(RECIPE_WORD_ALIASES.get(word, word))
 
     return " ".join(words)
 
@@ -631,7 +609,7 @@ def is_valid_recipe_name(name):
 
 
 # =========================================================
-# MENGAMBIL RESEP DAN TERJEMAHAN JUDUL DARI DATABASE
+# MENGAMBIL RESEP DARI DATABASE
 # =========================================================
 
 def get_all_recipes():
@@ -640,34 +618,31 @@ def get_all_recipes():
     try:
         cursor = conn.cursor()
 
-        cursor.execute("""
-            SELECT
-                r.id,
-                r.meal_id,
-                r.name,
-                r.category,
-                tc.translated_text AS translated_name
-            FROM recipes r
-            LEFT JOIN translation_cache tc
-                ON LOWER(TRIM(tc.source_text)) = LOWER(TRIM(r.name))
-            ORDER BY r.id
-        """)
+        try:
+            cursor.execute("""
+                SELECT
+                    r.id,
+                    r.meal_id,
+                    r.name,
+                    r.category,
+                    tc.translated_text AS translated_name
+                FROM recipes r
+                LEFT JOIN translation_cache tc
+                    ON LOWER(TRIM(tc.source_text)) = LOWER(TRIM(r.name))
+                ORDER BY r.id
+            """)
 
-        return cursor.fetchall()
-
-    except Exception:
-        cursor = conn.cursor()
-
-        cursor.execute("""
-            SELECT
-                id,
-                meal_id,
-                name,
-                category,
-                NULL AS translated_name
-            FROM recipes
-            ORDER BY id
-        """)
+        except Exception:
+            cursor.execute("""
+                SELECT
+                    id,
+                    meal_id,
+                    name,
+                    category,
+                    NULL AS translated_name
+                FROM recipes
+                ORDER BY id
+            """)
 
         return cursor.fetchall()
 
@@ -725,13 +700,11 @@ def calculate_recipe_similarity(query, candidate):
         normalized_candidate
     ).ratio()
 
-    score = (
+    return (
         0.60 * query_coverage
         + 0.20 * candidate_coverage
         + 0.20 * sequence_score
     )
-
-    return score
 
 
 # =========================================================
@@ -745,10 +718,9 @@ def search_similar_recipe(recipe_name):
     if not query_normalized or not query_tokens:
         return None
 
-    recipes = get_all_recipes()
     candidates = []
 
-    for recipe in recipes:
+    for recipe in get_all_recipes():
         if not is_valid_recipe_name(recipe["name"]):
             continue
 
@@ -769,10 +741,7 @@ def search_similar_recipe(recipe_name):
 
             common_tokens = query_tokens.intersection(candidate_tokens)
 
-            query_coverage = (
-                len(common_tokens) / len(query_tokens)
-            )
-
+            query_coverage = len(common_tokens) / len(query_tokens)
             candidate_coverage = (
                 len(common_tokens) / len(candidate_tokens)
             )
@@ -787,14 +756,9 @@ def search_similar_recipe(recipe_name):
                 best_coverage = query_coverage
                 best_precision = candidate_coverage
 
-        minimum_coverage = (
-            1.0 if len(query_tokens) == 1 else 0.70
-        )
+        minimum_coverage = 1.0 if len(query_tokens) == 1 else 0.70
 
-        if best_coverage < minimum_coverage:
-            continue
-
-        if best_score < 0.55:
+        if best_coverage < minimum_coverage or best_score < 0.55:
             continue
 
         candidates.append({
@@ -837,10 +801,10 @@ def search_similar_recipe(recipe_name):
 # =========================================================
 
 def find_recipe(recipe_name):
-    if not recipe_name or not recipe_name.strip():
+    if not recipe_name or not str(recipe_name).strip():
         return None
 
-    original_name = recipe_name.strip()
+    original_name = str(recipe_name).strip()
 
     if not is_valid_recipe_name(original_name):
         return None
@@ -928,13 +892,13 @@ def get_ingredient_alternatives(ingredient):
 # =========================================================
 
 def rescue_recipe(recipe_name, available_ingredients):
-    if not recipe_name or not recipe_name.strip():
+    if not recipe_name or not str(recipe_name).strip():
         return None
 
     available = [
-        item.strip()
-        for item in available_ingredients
-        if item and item.strip()
+        str(item).strip()
+        for item in (available_ingredients or [])
+        if item and str(item).strip()
     ]
 
     recipe = find_recipe(recipe_name)
@@ -983,11 +947,13 @@ def rescue_recipe(recipe_name, available_ingredients):
         return translation_cache[name]
 
     translated_matched = [
-        get_translated_name(item) for item in matched
+        get_translated_name(item)
+        for item in matched
     ]
 
     translated_missing = [
-        get_translated_name(item) for item in missing
+        get_translated_name(item)
+        for item in missing
     ]
 
     rescue_results = []

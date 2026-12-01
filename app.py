@@ -9,6 +9,8 @@ from flask import (
     session
 )
 
+from config import Config
+
 from services.recommendation import recommend_by_ingredients
 from services.mood_recommendation import (
     recommend_by_mood,
@@ -27,9 +29,17 @@ from services.anti_bosan import (
 )
 
 
-app = Flask(__name__)
-app.secret_key = "foodmood-secret-key"
+# ==========================================
+# KONFIGURASI APLIKASI
+# ==========================================
 
+app = Flask(__name__)
+app.config.from_object(Config)
+
+
+# ==========================================
+# HOME
+# ==========================================
 
 @app.route("/")
 def home():
@@ -450,5 +460,9 @@ def anti_bosan_detail(recipe_id):
     )
 
 
+# ==========================================
+# MENJALANKAN APLIKASI
+# ==========================================
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=app.config["DEBUG"])

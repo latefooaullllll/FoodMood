@@ -3,14 +3,19 @@ import requests
 
 from database.db import get_connection
 
+
+# Konfigurasi API TheMealDB.
 BASE_URL = "https://www.themealdb.com/api/json/v1/1"
+REQUEST_TIMEOUT = 20
 
 
 def get_categories():
     """Mengambil seluruh kategori resep dari TheMealDB."""
-    url = f"{BASE_URL}/list.php?c=list"
-
-    response = requests.get(url, timeout=20)
+    response = requests.get(
+        f"{BASE_URL}/list.php",
+        params={"c": "list"},
+        timeout=REQUEST_TIMEOUT
+    )
     response.raise_for_status()
 
     data = response.json()
@@ -19,9 +24,11 @@ def get_categories():
 
 def get_meals_by_category(category):
     """Mengambil daftar resep berdasarkan kategori."""
-    url = f"{BASE_URL}/filter.php?c={category}"
-
-    response = requests.get(url, timeout=20)
+    response = requests.get(
+        f"{BASE_URL}/filter.php",
+        params={"c": category},
+        timeout=REQUEST_TIMEOUT
+    )
     response.raise_for_status()
 
     data = response.json()
@@ -29,10 +36,12 @@ def get_meals_by_category(category):
 
 
 def get_meal_detail(meal_id):
-    """Mengambil detail satu resep."""
-    url = f"{BASE_URL}/lookup.php?i={meal_id}"
-
-    response = requests.get(url, timeout=20)
+    """Mengambil detail satu resep berdasarkan ID."""
+    response = requests.get(
+        f"{BASE_URL}/lookup.php",
+        params={"i": meal_id},
+        timeout=REQUEST_TIMEOUT
+    )
     response.raise_for_status()
 
     data = response.json()
@@ -42,63 +51,87 @@ def get_meal_detail(meal_id):
 
 
 def save_meal(meal):
-    """Menyimpan resep dan bahan ke SQLite."""
+    """Menyimpan data resep dan bahan makanan ke SQLite."""
+    if not meal or not meal.get("idMeal"):
+        raise ValueError("Data resep tidak memiliki ID yang valid.")
+
     conn = get_connection()
-    cursor = conn.cursor()
 
-    cursor.execute("""
-        INSERT OR IGNORE INTO recipes
-        (meal_id, name, category, area, instructions, image_url, source_url)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, (
-        meal.get("idMeal"),
-        meal.get("strMeal"),
-        meal.get("strCategory"),
-        meal.get("strArea"),
-        meal.get("strInstructions"),
-        meal.get("strMealThumb"),
-        meal.get("strSource")
-    ))
+    try:
+        cursor = conn.cursor()
 
-    cursor.execute(
-        "SELECT id FROM recipes WHERE meal_id = ?",
-        (meal.get("idMeal"),)
-    )
-    recipe = cursor.fetchone()
+        # Menyimpan informasi resep.
+        cursor.execute("""
+            INSERT OR IGNORE INTO recipes
+            (meal_id, name, category, area, instructions, image_url, source_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            meal.get("idMeal"),
+            meal.get("strMeal"),
+            meal.get("strCategory"),
+            meal.get("strArea"),
+            meal.get("strInstructions"),
+            meal.get("strMealThumb"),
+            meal.get("strSource")
+        ))
 
-    if recipe:
+        # Mengambil ID resep dari database.
+        cursor.execute(
+            "SELECT id FROM recipes WHERE meal_id = ?",
+            (meal.get("idMeal"),)
+        )
+
+        recipe = cursor.fetchone()
+
+        if not recipe:
+            raise ValueError("Resep gagal ditemukan setelah disimpan.")
+
         recipe_id = recipe["id"]
 
+        # Menyimpan bahan makanan dan hubungannya dengan resep.
         for i in range(1, 21):
             ingredient = meal.get(f"strIngredient{i}")
             measure = meal.get(f"strMeasure{i}")
 
-            if ingredient and ingredient.strip():
-                ingredient = ingredient.strip()
+            if not ingredient or not ingredient.strip():
+                continue
 
-                cursor.execute("""
-                    INSERT OR IGNORE INTO ingredients (name)
-                    VALUES (?)
-                """, (ingredient,))
+            ingredient = ingredient.strip()
+            measure = (measure or "").strip()
 
-                cursor.execute(
-                    "SELECT id FROM ingredients WHERE name = ?",
-                    (ingredient,)
-                )
-                ingredient_data = cursor.fetchone()
+            cursor.execute("""
+                INSERT OR IGNORE INTO ingredients (name)
+                VALUES (?)
+            """, (ingredient,))
 
-                cursor.execute("""
-                    INSERT OR IGNORE INTO recipe_ingredients
-                    (recipe_id, ingredient_id, measure)
-                    VALUES (?, ?, ?)
-                """, (
-                    recipe_id,
-                    ingredient_data["id"],
-                    (measure or "").strip()
-                ))
+            cursor.execute(
+                "SELECT id FROM ingredients WHERE name = ?",
+                (ingredient,)
+            )
 
-    conn.commit()
-    conn.close()
+            ingredient_data = cursor.fetchone()
+
+            if not ingredient_data:
+                continue
+
+            cursor.execute("""
+                INSERT OR IGNORE INTO recipe_ingredients
+                (recipe_id, ingredient_id, measure)
+                VALUES (?, ?, ?)
+            """, (
+                recipe_id,
+                ingredient_data["id"],
+                measure
+            ))
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
 
 
 def import_recipes(category):
@@ -130,7 +163,12 @@ def import_all_categories():
     """Mengambil dan menyimpan resep dari seluruh kategori."""
     print("Mengambil seluruh kategori dari TheMealDB...")
 
-    categories = get_categories()
+    try:
+        categories = get_categories()
+
+    except requests.RequestException as error:
+        print(f"Gagal mengambil daftar kategori: {error}")
+        return
 
     if not categories:
         print("Kategori tidak ditemukan.")
@@ -148,6 +186,9 @@ def import_all_categories():
 
         except requests.RequestException as error:
             print(f"Gagal mengambil kategori {category}: {error}")
+
+        except (ValueError, KeyError, TypeError) as error:
+            print(f"Gagal memproses kategori {category}: {error}")
 
     print("\n===================================")
     print("PROSES IMPORT SELURUH KATEGORI SELESAI")

@@ -393,16 +393,10 @@ KATEGORI_INDONESIA = {
 
 def normalize_ingredient(name):
     """Menyeragamkan nama bahan agar mudah dicocokkan."""
-
     name = str(name or "").strip().lower()
 
-    if name in ALIAS_BAHAN:
-        name = ALIAS_BAHAN[name]
-
-    if name in ALIAS_JAMAK:
-        name = ALIAS_JAMAK[name]
-
-    return name
+    name = ALIAS_BAHAN.get(name, name)
+    return ALIAS_JAMAK.get(name, name)
 
 
 # ==========================================
@@ -411,35 +405,32 @@ def normalize_ingredient(name):
 
 def translate_ingredient(name):
     """Menerjemahkan nama bahan menggunakan kamus lokal."""
-
     if not name:
         return name
 
-    normalized = normalize_ingredient(name)
+    original = str(name).strip()
+    normalized = normalize_ingredient(original)
 
     translated = NAMA_BAHAN_INDONESIA.get(normalized)
 
     if translated:
         return translated
 
-    result = translate_text(str(name).strip())
+    result = translate_text(original)
 
-    if not result or result.strip().lower() == str(name).strip().lower():
-        return str(name).strip().capitalize()
+    if not result or result.strip().lower() == original.lower():
+        return original.capitalize()
 
     return result
 
 
 def translate_category(category):
     """Menerjemahkan kategori resep."""
-
     if not category:
         return "Lain-lain"
 
     original = str(category).strip()
-    normalized = original.lower()
-
-    translated = KATEGORI_INDONESIA.get(normalized)
+    translated = KATEGORI_INDONESIA.get(original.lower())
 
     if translated:
         return translated
@@ -464,10 +455,13 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
     except (TypeError, ValueError):
         limit = DEFAULT_LIMIT
 
+    if isinstance(user_ingredients, str):
+        user_ingredients = [user_ingredients]
+
     bahan_tersedia = {
         normalize_ingredient(bahan)
-        for bahan in user_ingredients
-        if str(bahan).strip()
+        for bahan in (user_ingredients or [])
+        if bahan and str(bahan).strip()
     }
 
     if not bahan_tersedia:
@@ -478,7 +472,6 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
     try:
         cursor = conn.cursor()
 
-        # Mengambil seluruh resep dan bahan dalam satu query.
         cursor.execute("""
             SELECT
                 r.id,
@@ -496,12 +489,9 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
             ORDER BY r.id
         """)
 
-        rows = cursor.fetchall()
-
-        # Mengelompokkan bahan berdasarkan resep.
         resep_data = {}
 
-        for row in rows:
+        for row in cursor.fetchall():
             recipe_id = row["id"]
 
             if recipe_id not in resep_data:
@@ -522,9 +512,7 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
 
         hasil_rekomendasi = []
 
-        # Menghitung kecocokan seluruh resep.
         for recipe in resep_data.values():
-
             bahan_resep = recipe["ingredients"]
 
             if not bahan_resep:
@@ -535,10 +523,7 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
 
             jumlah_cocok = len(bahan_cocok)
             jumlah_seluruh = len(bahan_resep)
-
-            persentase_cocok = (
-                jumlah_cocok / jumlah_seluruh
-            ) * 100
+            persentase_cocok = jumlah_cocok / jumlah_seluruh * 100
 
             if jumlah_cocok < MIN_MATCHED_INGREDIENTS:
                 continue
@@ -546,10 +531,7 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
             if persentase_cocok < MIN_MATCH_PERCENTAGE:
                 continue
 
-            bonus_kategori = (
-                CATEGORY_BONUS if recipe["category"] else 0
-            )
-
+            bonus_kategori = CATEGORY_BONUS if recipe["category"] else 0
             skor_prioritas = persentase_cocok + bonus_kategori
 
             hasil_rekomendasi.append({
@@ -568,7 +550,6 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
                 "missing_ingredients": sorted(bahan_belum_ada)
             })
 
-        # Mengurutkan rekomendasi berdasarkan skor tertinggi.
         hasil_rekomendasi.sort(
             key=lambda item: (
                 item["priority_score"],
@@ -578,10 +559,9 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
             reverse=True
         )
 
-        # Mengambil 10 resep terbaik sebelum proses terjemahan.
         hasil_rekomendasi = hasil_rekomendasi[:limit]
 
-        # Cache untuk menghindari terjemahan teks yang sama.
+        # Cache terjemahan selama proses rekomendasi.
         cache_terjemahan = {}
 
         def terjemahkan_dengan_cache(teks):
@@ -593,43 +573,26 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
             if teks not in cache_terjemahan:
                 cache_terjemahan[teks] = translate_text(teks)
 
-            hasil = cache_terjemahan[teks]
+            return cache_terjemahan[teks] or teks
 
-            if not hasil:
-                return teks
-
-            return hasil
-
-        def bahan_indonesia(nama):
-            if nama in NAMA_BAHAN_INDONESIA:
-                return NAMA_BAHAN_INDONESIA[nama]
-
-            return translate_ingredient(nama)
-
-        # Menerjemahkan hasil rekomendasi teratas saja.
         for recipe in hasil_rekomendasi:
+            recipe["name"] = terjemahkan_dengan_cache(recipe["name"])
+            recipe["category"] = translate_category(recipe["category"])
 
-            recipe["name"] = terjemahkan_dengan_cache(
-                recipe["name"]
+            recipe["area"] = (
+                terjemahkan_dengan_cache(recipe["area"])
+                if recipe["area"] else ""
             )
 
-            recipe["category"] = translate_category(
-                recipe["category"]
-            )
-
-            recipe["area"] = terjemahkan_dengan_cache(
-                recipe["area"]
-            ) if recipe["area"] else ""
-
-            recipe["matched_ingredients"] = sorted([
-                bahan_indonesia(bahan)
+            recipe["matched_ingredients"] = sorted(
+                translate_ingredient(bahan)
                 for bahan in recipe["matched_ingredients"]
-            ])
+            )
 
-            recipe["missing_ingredients"] = sorted([
-                bahan_indonesia(bahan)
+            recipe["missing_ingredients"] = sorted(
+                translate_ingredient(bahan)
                 for bahan in recipe["missing_ingredients"]
-            ])
+            )
 
         return hasil_rekomendasi
 
@@ -642,7 +605,6 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
 # ==========================================
 
 if __name__ == "__main__":
-
     bahan_uji = [
         "Ayam",
         "Bawang putih",
@@ -658,10 +620,8 @@ if __name__ == "__main__":
 
     if not hasil:
         print("\nBelum ditemukan resep yang sesuai.")
-
     else:
         for nomor, resep in enumerate(hasil[:5], start=1):
-
             print(f"\n{nomor}. {resep['name']}")
             print(f"Kategori: {resep['category']}")
             print(f"Kecocokan: {resep['match_percentage']}%")
