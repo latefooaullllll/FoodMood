@@ -28,8 +28,6 @@
             text-decoration: none;
         }
 
-        /* NAVIGASI */
-
         header {
             background: #fffaf3;
             padding: 18px 7%;
@@ -70,8 +68,6 @@
             color: #df8b3c;
         }
 
-        /* JUDUL HALAMAN */
-
         .page-hero {
             background: #fff2e3;
             text-align: center;
@@ -102,8 +98,6 @@
             margin: auto;
         }
 
-        /* KONTEN */
-
         .container {
             max-width: 1050px;
             margin: 40px auto 65px;
@@ -126,8 +120,6 @@
             font-size: 13px;
             line-height: 1.7;
         }
-
-        /* FORM */
 
         .form-card {
             background: white;
@@ -199,8 +191,6 @@
             box-shadow: 0 5px 12px rgba(201, 126, 54, 0.17);
         }
 
-        /* INFORMASI HASIL */
-
         .result-info {
             background: #fff2e3;
             border: 1px solid #f3dfc9;
@@ -215,8 +205,6 @@
         .result-info strong {
             color: #c47a32;
         }
-
-        /* KARTU RESEP */
 
         .recipe-grid {
             display: grid;
@@ -297,7 +285,7 @@
 
         .detail-button {
             display: block;
-            margin-top: auto;
+            margin-top: 18px;
             padding: 12px 15px;
             background: #e99a4b;
             color: white;
@@ -306,14 +294,57 @@
             font-size: 12px;
             font-weight: 700;
             transition: 0.2s;
-            margin-top: 18px;
         }
 
         .detail-button:hover {
             background: #cf7c30;
         }
 
-        /* PESAN KOSONG */
+        /* TOMBOL REKOMENDASI LAIN */
+
+        .refresh-container {
+            text-align: center;
+            margin-top: 35px;
+        }
+
+        .refresh-button {
+            display: inline-block;
+            background: #493629;
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.2s;
+        }
+
+        .refresh-button:hover {
+            background: #70513a;
+            transform: translateY(-2px);
+        }
+
+        .refresh-description {
+            color: #907e6c;
+            font-size: 12px;
+            margin-top: 12px;
+            line-height: 1.7;
+        }
+
+        /* PESAN NOTIFIKASI */
+
+        .flash-message {
+            background: #fff2e3;
+            border: 1px solid #f3dfc9;
+            color: #806d5b;
+            padding: 14px 18px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            font-size: 13px;
+            line-height: 1.7;
+        }
 
         .empty-message {
             background: white;
@@ -333,8 +364,6 @@
             margin-bottom: 12px;
         }
 
-        /* FOOTER */
-
         footer {
             text-align: center;
             padding: 25px 20px;
@@ -347,8 +376,6 @@
             color: #d7c2ad;
             margin-top: 5px;
         }
-
-        /* RESPONSIF */
 
         @media (max-width: 700px) {
             header {
@@ -437,6 +464,18 @@
     <!-- KONTEN UTAMA -->
     <main class="container">
 
+        <!-- NOTIFIKASI -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash-message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+
         <!-- FORM PILIH MOOD -->
         <section class="form-card">
 
@@ -506,7 +545,7 @@
                     <strong>{{ selected_mood|capitalize }}</strong>
                     <br>
 
-                    Jumlah resep ditemukan:
+                    Jumlah resep ditampilkan:
                     <strong>{{ results|length }} resep</strong>
                 </div>
 
@@ -569,17 +608,57 @@
 
                     </div>
 
+                    <!-- TOMBOL REKOMENDASI LAIN -->
+                    <div class="refresh-container">
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('refresh_mood_recommendation') }}"
+                        >
+
+                            <button
+                                type="submit"
+                                class="refresh-button"
+                            >
+                                ↻ Tampilkan Rekomendasi Lain
+                            </button>
+
+                        </form>
+
+                        <p class="refresh-description">
+                            Belum menemukan resep yang cocok?
+                            Tampilkan resep lain dengan kategori mood yang sama.
+                        </p>
+
+                    </div>
+
                 {% else %}
 
                     <div class="empty-message">
+
                         <span class="empty-icon">🍽️</span>
 
-                        <strong>Belum ada resep yang ditemukan.</strong>
+                        {% if exhausted %}
 
-                        <p>
-                            Coba pilih kategori makanan lainnya
-                            untuk mendapatkan rekomendasi resep.
-                        </p>
+                            <strong>Semua rekomendasi sudah ditampilkan.</strong>
+
+                            <p>
+                                Tidak ada resep lain untuk kategori
+                                {{ selected_mood|capitalize }}.
+                                Silakan pilih kategori mood lainnya.
+                            </p>
+
+                        {% else %}
+
+                            <strong>Belum ada resep yang ditemukan.</strong>
+
+                            <p>
+                                Coba pilih kategori makanan lainnya
+                                untuk mendapatkan rekomendasi resep.
+                            </p>
+
+                        {% endif %}
+
                     </div>
 
                 {% endif %}

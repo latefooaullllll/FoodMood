@@ -10,13 +10,17 @@ from flask import (
 )
 
 from services.recommendation import recommend_by_ingredients
-from services.mood_recommendation import recommend_by_mood
+from services.mood_recommendation import (
+    recommend_by_mood,
+    get_mood_recommendations_by_ids
+)
 from services.leftover_recommendation import recommend_by_leftovers
 from services.recipe_rescue import rescue_recipe
 
 from services.anti_bosan import (
     get_anti_bosan_recommendations,
     get_anti_bosan_recommendations_by_ids,
+    get_anti_bosan_replacement,
     get_recipe_detail,
     record_recipe_selection,
     get_recent_history
@@ -70,39 +74,116 @@ def mood_recommendation():
     selected_mood = ""
 
     if request.method == "POST":
-
-        selected_mood = request.form.get("mood", "").strip().lower()
+        selected_mood = request.form.get(
+            "mood", ""
+        ).strip().lower()
 
         if selected_mood:
-
-            # Simpan mood terakhir ke session.
+            # Memulai sesi rekomendasi baru untuk mood yang dipilih.
             session["mood_recommendation_mood"] = selected_mood
+            session["mood_seen_recipe_ids"] = []
 
-            # Ambil rekomendasi berdasarkan mood yang dipilih.
-            results = recommend_by_mood(selected_mood)
+            results = recommend_by_mood(
+                selected_mood,
+                limit=10
+            )
+
+            current_ids = [
+                recipe["id"] for recipe in results
+            ]
+
+            session["mood_current_recipe_ids"] = current_ids
+            session["mood_seen_recipe_ids"] = current_ids
+            session["mood_recommendation_exhausted"] = False
 
         else:
-
-            # Hapus pilihan sebelumnya jika tidak ada mood yang dipilih.
             session.pop("mood_recommendation_mood", None)
+            session.pop("mood_seen_recipe_ids", None)
+            session.pop("mood_current_recipe_ids", None)
+            session.pop("mood_recommendation_exhausted", None)
 
     else:
-
-        # Ketika halaman dibuka kembali, ambil mood terakhir.
         selected_mood = session.get(
             "mood_recommendation_mood",
             ""
         )
 
-        # Tampilkan kembali rekomendasi berdasarkan mood terakhir.
         if selected_mood:
-            results = recommend_by_mood(selected_mood)
+            current_ids = session.get(
+                "mood_current_recipe_ids",
+                []
+            )
+
+            if current_ids:
+                results = get_mood_recommendations_by_ids(
+                    current_ids
+                )
 
     return render_template(
         "mood_recommendation.html",
         results=results,
-        selected_mood=selected_mood
+        selected_mood=selected_mood,
+        exhausted=session.get(
+            "mood_recommendation_exhausted",
+            False
+        )
     )
+
+
+# ==========================================
+# MENAMPILKAN REKOMENDASI MOOD LAIN
+# ==========================================
+
+@app.route("/mood-recommendation/refresh", methods=["POST"])
+def refresh_mood_recommendation():
+
+    selected_mood = session.get(
+        "mood_recommendation_mood"
+    )
+
+    if not selected_mood:
+        flash("Silakan pilih mood terlebih dahulu.")
+        return redirect(url_for("mood_recommendation"))
+
+    # Semua resep yang pernah ditampilkan selama sesi ini.
+    seen_ids = session.get(
+        "mood_seen_recipe_ids",
+        []
+    )
+
+    # Cari resep baru dengan mood yang sama.
+    new_results = recommend_by_mood(
+        selected_mood,
+        limit=10,
+        exclude_ids=seen_ids
+    )
+
+    new_ids = [
+        recipe["id"] for recipe in new_results
+    ]
+
+    # Perbarui daftar resep yang sedang ditampilkan.
+    session["mood_current_recipe_ids"] = new_ids
+
+    # Tambahkan resep baru ke daftar yang sudah pernah ditampilkan.
+    session["mood_seen_recipe_ids"] = list(
+        dict.fromkeys(seen_ids + new_ids)
+    )
+
+    # Tandai jika resep yang sesuai sudah habis.
+    session["mood_recommendation_exhausted"] = (
+        len(new_results) == 0
+    )
+
+    if new_results:
+        flash("Rekomendasi baru berhasil ditampilkan!")
+    else:
+        flash(
+            "Semua resep dengan kategori mood ini sudah ditampilkan. "
+            "Silakan pilih mood lain."
+        )
+
+    return redirect(url_for("mood_recommendation"))
 
 
 # ==========================================
@@ -193,24 +274,55 @@ def recipe_rescue():
 @app.route("/anti-bosan", methods=["GET", "POST"])
 def anti_bosan():
 
-    # Ketika pengguna memilih resep.
     if request.method == "POST":
 
         recipe_id = request.form.get("recipe_id", type=int)
 
-        if recipe_id and record_recipe_selection(recipe_id):
+        if not recipe_id:
+            flash("Pilihan resep tidak valid.")
+            return redirect(url_for("anti_bosan"))
 
-            flash("Resep berhasil disimpan ke riwayat!")
+        if record_recipe_selection(recipe_id):
+
+            current_ids = session.get(
+                "anti_bosan_recipe_ids",
+                []
+            )
+
+            if not isinstance(current_ids, list):
+                current_ids = []
+
+            remaining_ids = [
+                item for item in current_ids
+                if int(item) != recipe_id
+            ]
+
+            replacement = get_anti_bosan_replacement(
+                excluded_recipe_ids=remaining_ids,
+                limit=max(0, 10 - len(remaining_ids))
+            )
+
+            replacement_ids = [
+                recipe["id"] for recipe in replacement
+            ]
+
+            updated_ids = remaining_ids + replacement_ids
+
+            session["anti_bosan_recipe_ids"] = updated_ids
+            session.modified = True
+
+            flash(
+                "Resep berhasil disimpan ke riwayat. "
+                "Rekomendasi telah diperbarui!"
+            )
 
             return redirect(
                 url_for("anti_bosan_detail", recipe_id=recipe_id)
             )
 
         flash("Gagal menyimpan pilihan resep.")
-
         return redirect(url_for("anti_bosan"))
 
-    # Ambil ID rekomendasi yang tersimpan di session.
     recipe_ids = session.get("anti_bosan_recipe_ids")
 
     if recipe_ids:
@@ -219,11 +331,18 @@ def anti_bosan():
             recipe_ids
         )
 
-        # Jika data rekomendasi sudah tidak tersedia,
-        # buat daftar rekomendasi baru.
-        if not recommendations:
+        if len(recommendations) < 10:
 
-            recommendations = get_anti_bosan_recommendations()
+            existing_ids = [
+                recipe["id"] for recipe in recommendations
+            ]
+
+            replacements = get_anti_bosan_replacement(
+                excluded_recipe_ids=existing_ids,
+                limit=10 - len(existing_ids)
+            )
+
+            recommendations.extend(replacements)
 
             session["anti_bosan_recipe_ids"] = [
                 recipe["id"] for recipe in recommendations
@@ -247,7 +366,7 @@ def anti_bosan():
 
 
 # ==========================================
-# MEMBUAT REKOMENDASI BARU
+# MEMBUAT REKOMENDASI BARU ANTI-BOSAN
 # ==========================================
 
 @app.route("/anti-bosan/refresh", methods=["POST"])
@@ -275,7 +394,6 @@ def anti_bosan_detail(recipe_id):
 
     if not recipe:
         flash("Detail resep tidak ditemukan.")
-
         return redirect(url_for("anti_bosan"))
 
     return render_template(
