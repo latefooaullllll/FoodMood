@@ -1,6 +1,7 @@
 
 from database.db import get_connection
 from services.translator import translate_text
+from services.category_translation import KATEGORI_INDONESIA
 
 
 # Pilihan mood dalam Bahasa Indonesia
@@ -13,25 +14,6 @@ AVAILABLE_MOODS = [
 
 # Jumlah rekomendasi yang ditampilkan
 DEFAULT_LIMIT = 10
-
-# Terjemahan kategori resep
-KATEGORI_INDONESIA = {
-    "chicken": "Ayam",
-    "beef": "Daging sapi",
-    "seafood": "Hidangan laut",
-    "side": "Hidangan pendamping",
-    "vegetarian": "Vegetarian",
-    "starter": "Hidangan pembuka",
-    "dessert": "Hidangan penutup",
-    "pork": "Daging babi",
-    "vegan": "Nabati",
-    "breakfast": "Sarapan",
-    "lamb": "Daging domba",
-    "goat": "Daging kambing",
-    "pasta": "Pasta",
-    "miscellaneous": "Lain-lain"
-}
-
 
 def translate_category(category):
     """Menerjemahkan kategori menggunakan kamus lokal."""

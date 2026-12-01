@@ -1,0 +1,16 @@
+KATEGORI_INDONESIA = {
+    "chicken": "Ayam",
+    "beef": "Daging sapi",
+    "seafood": "Hidangan laut",
+    "side": "Hidangan pendamping",
+    "vegetarian": "Vegetarian",
+    "starter": "Hidangan pembuka",
+    "dessert": "Hidangan penutup",
+    "pork": "Daging babi",
+    "vegan": "Nabati",
+    "breakfast": "Sarapan",
+    "lamb": "Daging domba",
+    "goat": "Daging kambing",
+    "pasta": "Pasta",
+    "miscellaneous": "Lain-lain",
+}

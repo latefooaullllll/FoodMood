@@ -1,6 +1,7 @@
 
 from database.db import get_connection
 from services.translator import translate_text
+from services.category_translation import KATEGORI_INDONESIA
 
 
 # ==========================================
@@ -363,29 +364,6 @@ NAMA_BAHAN_INDONESIA = {
     "hard taco shells": "Kulit taco renyah",
     "refried beans": "Kacang tumbuk",
 }
-
-
-# ==========================================
-# TERJEMAHAN KATEGORI RESEP
-# ==========================================
-
-KATEGORI_INDONESIA = {
-    "chicken": "Ayam",
-    "beef": "Daging sapi",
-    "seafood": "Hidangan laut",
-    "side": "Hidangan pendamping",
-    "vegetarian": "Vegetarian",
-    "starter": "Hidangan pembuka",
-    "dessert": "Hidangan penutup",
-    "pork": "Daging babi",
-    "vegan": "Nabati",
-    "breakfast": "Sarapan",
-    "lamb": "Daging domba",
-    "goat": "Daging kambing",
-    "pasta": "Pasta",
-    "miscellaneous": "Lain-lain",
-}
-
 
 # ==========================================
 # FUNGSI PENYERAGAMAN BAHAN
