@@ -14,6 +14,7 @@ from services.inventory import (
     get_inventory_by_id,
     update_inventory,
     delete_inventory,
+    link_telegram_with_code,
 )
 from services.expiration import estimate_expiry
 from services.reminders import get_due_reminders, record_reminder
@@ -209,6 +210,7 @@ class FoodMoodTelegramBot:
             "/detail - Melihat detail makanan\n"
             "/ubah - Mengubah data makanan\n"
             "/hapus - Menghapus makanan\n"
+            "/hubungkan - Menghubungkan Telegram ke website\n"
             "/batal - Membatalkan proses\n\n"
             "Ketik /help untuk melihat panduan."
         )
@@ -224,7 +226,11 @@ class FoodMoodTelegramBot:
             "/detail - Melihat detail makanan\n"
             "/ubah - Mengubah data makanan\n"
             "/hapus - Menghapus makanan\n"
+            "/hubungkan KODE - Menghubungkan Telegram ke website\n"
             "/batal - Membatalkan proses\n\n"
+            "Untuk menghubungkan Telegram dengan website:\n"
+            "1. Buat kode melalui website FoodMood.\n"
+            "2. Kirim /hubungkan diikuti kode tersebut ke bot.\n\n"
             "Kamu juga dapat mengirim pesan seperti "
             "Halo, Hai, atau Terima kasih."
         )
@@ -717,9 +723,64 @@ class FoodMoodTelegramBot:
             user.get("first_name"),
         )
 
-        command = text.split()[0].split("@")[0].lower()
+        command_parts = text.split()
+        command = command_parts[0].split("@")[0].lower()
 
-        if command == "/batal":
+        if command == "/hubungkan":
+            self.conversations.pop(chat_id, None)
+
+            if chat.get("type") != "private":
+                response = (
+                    "⚠️ Perintah /hubungkan hanya dapat digunakan "
+                    "melalui chat pribadi dengan FoodMood Bot."
+                )
+
+            elif len(command_parts) != 2:
+                response = (
+                    "🔗 HUBUNGKAN TELEGRAM KE FOODMOOD\n\n"
+                    "Format perintah:\n"
+                    "/hubungkan KODE\n\n"
+                    "Contoh:\n"
+                    "/hubungkan 12345678\n\n"
+                    "Buat kode penghubung terlebih dahulu "
+                    "melalui website FoodMood."
+                )
+
+            else:
+                pairing_code = command_parts[1]
+
+                if not re.fullmatch(r"\d{8}", pairing_code):
+                    response = (
+                        "⚠️ Kode penghubung harus terdiri dari "
+                        "8 angka.\n\n"
+                        "Silakan periksa kembali kode dari website."
+                    )
+
+                else:
+                    linked = link_telegram_with_code(
+                        pairing_code,
+                        chat_id,
+                    )
+
+                    if linked:
+                        response = (
+                            "✅ TELEGRAM BERHASIL TERHUBUNG!\n\n"
+                            "Akun Telegram kamu sekarang sudah "
+                            "terhubung dengan website FoodMood.\n\n"
+                            "Kamu bisa kembali ke website untuk "
+                            "menggunakan inventaris makanan "
+                            "sebagai bahan rekomendasi resep."
+                        )
+                    else:
+                        response = (
+                            "❌ KODE PENGHUBUNG TIDAK VALID.\n\n"
+                            "Kemungkinan kode salah, sudah digunakan, "
+                            "atau sudah kedaluwarsa.\n\n"
+                            "Silakan buat kode baru melalui "
+                            "website FoodMood."
+                        )
+
+        elif command == "/batal":
             self.conversations.pop(chat_id, None)
             response = "Proses berhasil dibatalkan."
 

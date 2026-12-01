@@ -1,4 +1,6 @@
 
+import secrets
+
 from flask import (
     Flask,
     render_template,
@@ -6,7 +8,8 @@ from flask import (
     redirect,
     url_for,
     flash,
-    session
+    session,
+    jsonify
 )
 
 from config import Config
@@ -28,6 +31,12 @@ from services.anti_bosan import (
     get_recent_history
 )
 
+from services.inventory import (
+    create_pairing_code,
+    get_linked_chat_id,
+    get_inventory
+)
+
 
 # ==========================================
 # KONFIGURASI APLIKASI
@@ -38,12 +47,90 @@ app.config.from_object(Config)
 
 
 # ==========================================
+# IDENTITAS ANONIM BROWSER
+# ==========================================
+
+def get_browser_id():
+
+    browser_id = session.get("browser_id")
+
+    if not browser_id:
+        browser_id = secrets.token_urlsafe(32)
+        session["browser_id"] = browser_id
+
+    return browser_id
+
+
+# ==========================================
 # HOME
 # ==========================================
 
 @app.route("/")
 def home():
     return render_template("index.html")
+
+
+# ==========================================
+# HUBUNGKAN TELEGRAM DENGAN WEBSITE
+# ==========================================
+
+@app.route("/telegram/pairing", methods=["POST"])
+def create_telegram_pairing():
+
+    browser_id = get_browser_id()
+
+    linked_chat_id = get_linked_chat_id(browser_id)
+
+    if linked_chat_id:
+        return jsonify({
+            "success": True,
+            "linked": True,
+            "message": "Telegram sudah terhubung."
+        })
+
+    try:
+        pairing = create_pairing_code(browser_id)
+
+        return jsonify({
+            "success": True,
+            "linked": False,
+            "code": pairing["code"],
+            "expires_at": pairing["expires_at"],
+            "message": "Kode penghubung berhasil dibuat."
+        })
+
+    except Exception:
+        app.logger.exception(
+            "Terjadi kesalahan saat membuat kode pairing Telegram."
+        )
+
+        return jsonify({
+            "success": False,
+            "message": "Gagal membuat kode penghubung. Silakan coba lagi."
+        }), 500
+
+
+# ==========================================
+# MEMERIKSA STATUS KONEKSI TELEGRAM
+# ==========================================
+
+@app.route("/telegram/status", methods=["GET"])
+def telegram_pairing_status():
+
+    browser_id = session.get("browser_id")
+
+    if not browser_id:
+        return jsonify({
+            "success": True,
+            "linked": False
+        })
+
+    linked_chat_id = get_linked_chat_id(browser_id)
+
+    return jsonify({
+        "success": True,
+        "linked": bool(linked_chat_id)
+    })
 
 
 # ==========================================
@@ -62,25 +149,21 @@ def ingredient_matcher():
             "ingredients", ""
         ).strip()
 
-        # Menyimpan input bahan ke session.
         session["ingredient_matcher_ingredients"] = ingredients
 
     else:
 
-        # Mengambil kembali input bahan yang sebelumnya disimpan.
         ingredients = session.get(
             "ingredient_matcher_ingredients",
             ""
         )
 
-    # Membuat daftar bahan dari input pengguna.
     ingredient_list = [
         item.strip()
         for item in ingredients.split(",")
         if item.strip()
     ]
 
-    # Menampilkan kembali rekomendasi berdasarkan input tersimpan.
     if ingredient_list:
         results = recommend_by_ingredients(ingredient_list)
 
@@ -457,6 +540,110 @@ def anti_bosan_detail(recipe_id):
         "anti_bosan_detail.html",
         recipe=recipe,
         source="anti_bosan"
+    )
+
+
+# ==========================================
+# 6. COOK FROM MY PANTRY
+# ==========================================
+
+@app.route("/cook-from-pantry", methods=["GET", "POST"])
+def cook_from_pantry():
+
+    results = []
+    inventory = []
+    selected_ids = []
+    manual_ingredients = ""
+
+    browser_id = session.get("browser_id")
+    chat_id = get_linked_chat_id(browser_id)
+
+    # Memastikan browser sudah terhubung ke Telegram.
+    if not chat_id:
+
+        flash(
+            "Hubungkan akun Telegram terlebih dahulu "
+            "untuk menggunakan fitur Cook From My Pantry."
+        )
+
+        return render_template(
+            "cook_from_pantry.html",
+            linked=False,
+            inventory=[],
+            selected_ids=[],
+            manual_ingredients="",
+            results=[]
+        )
+
+    # Mengambil inventaris milik akun Telegram yang terhubung.
+    inventory = get_inventory(chat_id)
+
+    if request.method == "POST":
+
+        selected_ids = request.form.getlist("inventory_ids")
+
+        manual_ingredients = request.form.get(
+            "manual_ingredients",
+            ""
+        ).strip()
+
+        ingredient_list = []
+
+        # Hanya mengambil bahan dari inventaris milik pengguna.
+        for item in inventory:
+
+            inventory_id = str(item["id"])
+
+            if inventory_id in selected_ids:
+                ingredient_list.append(item["food_name"])
+
+        # Menambahkan bahan yang dimasukkan secara manual.
+        manual_list = [
+            item.strip()
+            for item in manual_ingredients.split(",")
+            if item.strip()
+        ]
+
+        ingredient_list.extend(manual_list)
+
+        # Menghilangkan bahan duplikat tanpa mengubah urutan.
+        unique_ingredients = []
+        seen_ingredients = set()
+
+        for ingredient in ingredient_list:
+
+            normalized = ingredient.casefold()
+
+            if normalized not in seen_ingredients:
+                seen_ingredients.add(normalized)
+                unique_ingredients.append(ingredient)
+
+        if not unique_ingredients:
+
+            flash(
+                "Pilih minimal satu bahan dari inventaris "
+                "atau masukkan bahan secara manual."
+            )
+
+        else:
+
+            results = recommend_by_ingredients(
+                unique_ingredients
+            )
+
+            if not results:
+                flash(
+                    "Belum ditemukan resep yang sesuai. "
+                    "Coba pilih bahan lainnya."
+                )
+
+    return render_template(
+        "cook_from_pantry.html",
+        linked=True,
+        inventory=inventory,
+        selected_ids=selected_ids,
+        manual_ingredients=manual_ingredients,
+        results=results
     )
 
 

@@ -1,6 +1,5 @@
 
 import os
-import secrets
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -11,7 +10,13 @@ load_dotenv(BASE_DIR / ".env")
 
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+    SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
+
+    if not SECRET_KEY:
+        raise ValueError(
+            "SECRET_KEY belum diatur. "
+            "Tambahkan SECRET_KEY ke file .env."
+        )
 
     DEBUG = os.getenv("FLASK_DEBUG", "0").lower() in (
         "1",

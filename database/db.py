@@ -170,6 +170,21 @@ def init_db():
             )
         """)
 
+        # Tabel penghubung sesi browser dengan akun Telegram.
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS telegram_web_links (
+                browser_id TEXT PRIMARY KEY,
+                chat_id INTEGER,
+                pairing_code_hash TEXT UNIQUE,
+                pairing_expires_at TEXT,
+                linked_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (chat_id)
+                    REFERENCES telegram_users(chat_id)
+                    ON DELETE CASCADE
+            )
+        """)
+
         # Data awal referensi masa simpan.
         guidelines = [
             (
@@ -250,6 +265,11 @@ def init_db():
             ON expiration_reminder_history(inventory_id)
         """)
 
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_telegram_web_links_chat_id
+            ON telegram_web_links(chat_id)
+        """)
+
         conn.commit()
 
         print("Database FoodMood berhasil diperbarui!")
@@ -260,6 +280,7 @@ def init_db():
             "expiration_reminder_history."
         )
         print("Tabel referensi masa simpan siap digunakan.")
+        print("Tabel penghubung website dan Telegram siap digunakan.")
 
     except sqlite3.Error:
         conn.rollback()

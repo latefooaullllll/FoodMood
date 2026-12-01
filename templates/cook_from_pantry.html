@@ -1,0 +1,780 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Masak dari Inventarisku - FoodMood</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #fffaf3;
+            color: #493629;
+            min-height: 100vh;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        header {
+            background: #fffaf3;
+            padding: 18px 7%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid #f0e5d8;
+        }
+
+        .logo {
+            color: #493629;
+            font-size: 23px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .logo span {
+            color: #e99a4b;
+        }
+
+        .navigation {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .navigation a {
+            color: #806d5b;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .navigation a:hover,
+        .navigation a.active {
+            color: #df8b3c;
+        }
+
+        .page-hero {
+            background: #fff2e3;
+            text-align: center;
+            padding: 55px 20px 45px;
+        }
+
+        .page-label {
+            color: #d58a3f;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .page-hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 38px;
+            color: #493629;
+            margin-bottom: 13px;
+        }
+
+        .page-hero p {
+            color: #806d5b;
+            font-size: 14px;
+            line-height: 1.8;
+            max-width: 650px;
+            margin: auto;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 40px auto 65px;
+            padding: 0 20px;
+        }
+
+        .flash-message {
+            padding: 13px 16px;
+            background: #fff0df;
+            color: #a66a2e;
+            border: 1px solid #f0d7ba;
+            border-radius: 9px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .section-heading {
+            margin-bottom: 18px;
+        }
+
+        .section-heading h2 {
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 24px;
+            margin-bottom: 7px;
+        }
+
+        .section-heading p {
+            color: #907e6c;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .connection-card,
+        .inventory-card,
+        .manual-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid #f0e5d8;
+            box-shadow: 0 7px 22px rgba(85, 59, 35, 0.05);
+            margin-bottom: 25px;
+        }
+
+        .connection-card {
+            text-align: center;
+        }
+
+        .connection-icon {
+            font-size: 38px;
+            margin-bottom: 12px;
+        }
+
+        .connection-card h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 23px;
+            margin-bottom: 10px;
+        }
+
+        .connection-card p {
+            color: #806d5b;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .connection-button {
+            display: inline-block;
+            margin-top: 18px;
+            background: #e99a4b;
+            color: white;
+            padding: 12px 22px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .connection-button:hover {
+            background: #cf7c30;
+        }
+
+        .inventory-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 13px;
+            margin-top: 20px;
+        }
+
+        .inventory-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 15px;
+            background: #fffdf9;
+            border: 1px solid #eee2d5;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .inventory-item:hover {
+            border-color: #e99a4b;
+            background: #fff8ef;
+        }
+
+        .inventory-item input {
+            width: 17px;
+            height: 17px;
+            margin-top: 3px;
+            accent-color: #e99a4b;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .inventory-name {
+            color: #493629;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .inventory-detail {
+            color: #907e6c;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .select-note {
+            color: #a18b76;
+            font-size: 12px;
+            margin-top: 13px;
+        }
+
+        label.form-label {
+            display: block;
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 11px;
+            color: #594534;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 105px;
+            padding: 15px;
+            border: 1px solid #e7d8c8;
+            border-radius: 10px;
+            background: #fffdf9;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            color: #493629;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #e99a4b;
+            box-shadow: 0 0 0 3px rgba(233, 154, 75, 0.12);
+        }
+
+        textarea::placeholder {
+            color: #b5a493;
+        }
+
+        .hint {
+            color: #a18b76;
+            font-size: 12px;
+            margin-top: 9px;
+        }
+
+        .submit-button {
+            display: inline-block;
+            background: #e99a4b;
+            color: white;
+            border: none;
+            padding: 13px 23px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.2s;
+        }
+
+        .submit-button:hover {
+            background: #cf7c30;
+            transform: translateY(-2px);
+        }
+
+        .result-section {
+            margin-top: 40px;
+        }
+
+        .result-heading {
+            margin-bottom: 20px;
+        }
+
+        .result-heading h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px;
+            color: #493629;
+            margin-bottom: 7px;
+        }
+
+        .result-heading p {
+            color: #907e6c;
+            font-size: 13px;
+        }
+
+        .result-card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            border: 1px solid #f0e5d8;
+            box-shadow: 0 5px 17px rgba(85, 59, 35, 0.05);
+            margin-bottom: 17px;
+        }
+
+        .recipe-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+
+        .result-card h3 {
+            font-family: 'Playfair Display', serif;
+            color: #493629;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+
+        .category {
+            display: inline-block;
+            background: #fff0df;
+            color: #c47a32;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .percentage {
+            display: inline-block;
+            background: #fff4e9;
+            color: #d58a3f;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .match-info {
+            background: #fffaf3;
+            padding: 16px;
+            border-radius: 10px;
+        }
+
+        .detail {
+            font-size: 13px;
+            color: #806d5b;
+            line-height: 1.9;
+        }
+
+        .detail p {
+            margin-bottom: 5px;
+        }
+
+        .detail strong {
+            color: #594534;
+        }
+
+        .ml-info {
+            color: #a86b2e;
+        }
+
+        .ml-note {
+            display: block;
+            color: #a18b76;
+            font-size: 11px;
+            line-height: 1.6;
+            margin-top: 2px;
+        }
+
+        .detail-button {
+            display: inline-block;
+            background: #e99a4b;
+            color: white;
+            padding: 11px 19px;
+            border-radius: 22px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 17px;
+        }
+
+        .detail-button:hover {
+            background: #cf7c30;
+        }
+
+        .empty {
+            text-align: center;
+            color: #907e6c;
+            padding: 35px 20px;
+            background: white;
+            border: 1px solid #f0e5d8;
+            border-radius: 14px;
+            line-height: 1.8;
+            font-size: 14px;
+        }
+
+        .empty-icon {
+            display: block;
+            font-size: 35px;
+            margin-bottom: 12px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px 20px;
+            background: #493629;
+            color: #f9e9d8;
+            font-size: 12px;
+        }
+
+        footer p {
+            color: #d7c2ad;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 700px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 17px 6%;
+            }
+
+            .navigation {
+                gap: 12px 16px;
+            }
+
+            .navigation a {
+                font-size: 11px;
+            }
+
+            .page-hero {
+                padding: 45px 20px 35px;
+            }
+
+            .page-hero h1 {
+                font-size: 30px;
+            }
+
+            .inventory-list {
+                grid-template-columns: 1fr;
+            }
+
+            .connection-card,
+            .inventory-card,
+            .manual-card {
+                padding: 20px;
+            }
+
+            .recipe-top {
+                flex-direction: column;
+            }
+
+            .result-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+
+        <a href="/" class="logo">
+            🍽️ Food<span>Mood</span>
+        </a>
+
+        <nav class="navigation">
+            <a href="/">Beranda</a>
+            <a href="/ingredient-matcher">Pencocok Bahan</a>
+            <a href="/mood-recommendation">Rekomendasi Mood</a>
+            <a href="/smart-leftover">Bahan Sisa</a>
+            <a href="/recipe-rescue">Penyelamat Resep</a>
+            <a href="/anti-bosan">Menu Anti-Bosan</a>
+            <a href="/cook-from-pantry" class="active">Masak dari Inventarisku</a>
+        </nav>
+
+    </header>
+
+    <section class="page-hero">
+
+        <div class="page-label">
+            Rekomendasi Berdasarkan Inventaris
+        </div>
+
+        <h1>🥗 Masak dari Inventarisku</h1>
+
+        <p>
+            Gunakan bahan makanan yang tersimpan di inventaris Telegram
+            dan kombinasikan dengan bahan tambahan untuk menemukan resep
+            yang bisa kamu masak.
+        </p>
+
+    </section>
+
+    <main class="container">
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash-message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if not linked %}
+
+            <section class="connection-card">
+
+                <div class="connection-icon">🔗</div>
+
+                <h2>Telegram Belum Terhubung</h2>
+
+                <p>
+                    Hubungkan akun Telegram terlebih dahulu melalui
+                    halaman utama FoodMood agar inventaris makananmu
+                    dapat digunakan di sini.
+                </p>
+
+                <a href="/" class="connection-button">
+                    Hubungkan Telegram →
+                </a>
+
+            </section>
+
+        {% else %}
+
+            <form method="POST">
+
+                <section class="inventory-card">
+
+                    <div class="section-heading">
+                        <h2>📦 Inventaris Telegram</h2>
+
+                        <p>
+                            Pilih bahan makanan yang ingin kamu gunakan
+                            untuk mencari rekomendasi resep.
+                        </p>
+                    </div>
+
+                    {% if inventory %}
+
+                        <div class="inventory-list">
+
+                            {% for item in inventory %}
+
+                                <label class="inventory-item">
+
+                                    <input
+                                        type="checkbox"
+                                        name="inventory_ids"
+                                        value="{{ item['id'] }}"
+                                        {% if item['id']|string in selected_ids %}
+                                            checked
+                                        {% endif %}
+                                    >
+
+                                    <div>
+
+                                        <div class="inventory-name">
+                                            {{ item['food_name'] }}
+                                        </div>
+
+                                        <div class="inventory-detail">
+                                            Jumlah:
+                                            {{ item['quantity'] }}
+                                            {{ item['unit'] }}
+                                            <br>
+
+                                            Penyimpanan:
+                                            {% if item['storage_type'] == 'room_temperature' %}
+                                                Suhu ruang
+                                            {% elif item['storage_type'] == 'refrigerator' %}
+                                                Kulkas
+                                            {% elif item['storage_type'] == 'freezer' %}
+                                                Freezer
+                                            {% else %}
+                                                {{ item['storage_type'] }}
+                                            {% endif %}
+
+                                            {% if item['expiry_date'] %}
+                                                <br>
+                                                Kedaluwarsa:
+                                                {{ item['expiry_date'] }}
+                                            {% endif %}
+                                        </div>
+
+                                    </div>
+
+                                </label>
+
+                            {% endfor %}
+
+                        </div>
+
+                        <p class="select-note">
+                            Pilih satu atau beberapa bahan sesuai kebutuhanmu.
+                        </p>
+
+                    {% else %}
+
+                        <div class="empty">
+                            <span class="empty-icon">🥬</span>
+
+                            <strong>Inventaris Telegram masih kosong.</strong>
+
+                            <p>
+                                Tambahkan bahan makanan melalui bot Telegram
+                                terlebih dahulu.
+                            </p>
+                        </div>
+
+                    {% endif %}
+
+                </section>
+
+                <section class="manual-card">
+
+                    <div class="section-heading">
+                        <h2>✍️ Tambahkan Bahan Secara Manual</h2>
+
+                        <p>
+                            Kamu juga bisa menambahkan bahan yang belum
+                            tersimpan di inventaris Telegram.
+                        </p>
+                    </div>
+
+                    <label
+                        for="manual_ingredients"
+                        class="form-label"
+                    >
+                        Bahan tambahan
+                    </label>
+
+                    <textarea
+                        id="manual_ingredients"
+                        name="manual_ingredients"
+                        placeholder="Contoh: Bawang putih, garam, minyak goreng"
+                    >{{ manual_ingredients }}</textarea>
+
+                    <p class="hint">
+                        Pisahkan setiap bahan menggunakan tanda koma (,).
+                    </p>
+
+                    <button
+                        type="submit"
+                        class="submit-button"
+                    >
+                        Cari Rekomendasi Resep →
+                    </button>
+
+                </section>
+
+            </form>
+
+            {% if results %}
+
+                <section class="result-section">
+
+                    <div class="result-heading">
+
+                        <h2>🍲 Rekomendasi Resep</h2>
+
+                        <p>
+                            Berikut resep berdasarkan bahan yang kamu pilih.
+                        </p>
+
+                    </div>
+
+                    {% for recipe in results %}
+
+                        <article class="result-card">
+
+                            <div class="recipe-top">
+
+                                <h3>
+                                    {{ loop.index }}. {{ recipe.name }}
+                                </h3>
+
+                                <span class="percentage">
+                                    Kecocokan:
+                                    {{ "%.2f"|format(recipe.match_percentage) }}%
+                                </span>
+
+                            </div>
+
+                            <span class="category">
+                                {{ recipe.category }}
+                            </span>
+
+                            <div class="match-info">
+
+                                <div class="detail">
+
+                                    <p>
+                                        <strong>Bahan cocok:</strong>
+                                        {{ recipe.matched_count }}
+                                        dari
+                                        {{ recipe.total_ingredients }}
+                                    </p>
+
+                                    {% if recipe.ml_enabled %}
+                                        <p class="ml-info">
+                                            <strong>Kemiripan bahan (ML):</strong>
+                                            {{ "%.2f"|format(recipe.similarity_score * 100) }}%
+
+                                            <small class="ml-note">
+                                                Skor ini menunjukkan kemiripan komposisi
+                                                bahan berdasarkan TF-IDF dan cosine similarity,
+                                                bukan probabilitas keberhasilan memasak.
+                                            </small>
+                                        </p>
+                                    {% endif %}
+
+                                    <p>
+                                        <strong>Bahan tersedia:</strong>
+                                        {{ recipe.matched_ingredients|join(", ") }}
+                                    </p>
+
+                                    <p>
+                                        <strong>Bahan belum tersedia:</strong>
+
+                                        {% if recipe.missing_ingredients %}
+                                            {{ recipe.missing_ingredients|join(", ") }}
+                                        {% else %}
+                                            Semua bahan tersedia!
+                                        {% endif %}
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <a
+                                href="{{ url_for('ingredient_recipe_detail', recipe_id=recipe.id) }}"
+                                class="detail-button"
+                            >
+                                Lihat Detail Resep →
+                            </a>
+
+                        </article>
+
+                    {% endfor %}
+
+                </section>
+
+            {% endif %}
+
+        {% endif %}
+
+    </main>
+
+    <footer>
+        <strong>🍽️ FoodMood</strong>
+        <p>Sistem Rekomendasi Resep Makanan</p>
+        <p>FoodMood &copy; 2026 | Hak Cipta Dilindungi</p>
+    </footer>
+
+</body>
+</html>
