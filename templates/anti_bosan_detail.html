@@ -288,10 +288,17 @@
     <main class="container">
 
         <!-- TOMBOL KEMBALI DINAMIS -->
+
         {% if source == "mood" %}
 
             <a href="{{ url_for('mood_recommendation') }}" class="back-link">
                 ← Kembali ke Rekomendasi Mood
+            </a>
+
+        {% elif source == "ingredient" %}
+
+            <a href="{{ url_for('ingredient_matcher') }}" class="back-link">
+                ← Kembali ke Pencocokan Bahan
             </a>
 
         {% else %}

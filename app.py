@@ -42,20 +42,37 @@ def home():
 
 @app.route("/ingredient-matcher", methods=["GET", "POST"])
 def ingredient_matcher():
+
     results = []
     ingredients = ""
 
     if request.method == "POST":
-        ingredients = request.form.get("ingredients", "")
 
-        ingredient_list = [
-            item.strip()
-            for item in ingredients.split(",")
-            if item.strip()
-        ]
+        ingredients = request.form.get(
+            "ingredients", ""
+        ).strip()
 
-        if ingredient_list:
-            results = recommend_by_ingredients(ingredient_list)
+        # Menyimpan input bahan ke session.
+        session["ingredient_matcher_ingredients"] = ingredients
+
+    else:
+
+        # Mengambil kembali input bahan yang sebelumnya disimpan.
+        ingredients = session.get(
+            "ingredient_matcher_ingredients",
+            ""
+        )
+
+    # Membuat daftar bahan dari input pengguna.
+    ingredient_list = [
+        item.strip()
+        for item in ingredients.split(",")
+        if item.strip()
+    ]
+
+    # Menampilkan kembali rekomendasi berdasarkan input tersimpan.
+    if ingredient_list:
+        results = recommend_by_ingredients(ingredient_list)
 
     return render_template(
         "ingredient_matcher.html",
@@ -65,21 +82,43 @@ def ingredient_matcher():
 
 
 # ==========================================
+# DETAIL RESEP DARI INGREDIENT MATCHER
+# ==========================================
+
+@app.route("/ingredient-matcher/detail/<int:recipe_id>")
+def ingredient_recipe_detail(recipe_id):
+
+    recipe = get_recipe_detail(recipe_id)
+
+    if not recipe:
+        flash("Detail resep tidak ditemukan.")
+        return redirect(url_for("ingredient_matcher"))
+
+    return render_template(
+        "anti_bosan_detail.html",
+        recipe=recipe,
+        source="ingredient"
+    )
+
+
+# ==========================================
 # 2. MOOD-BASED RECOMMENDATION
 # ==========================================
 
 @app.route("/mood-recommendation", methods=["GET", "POST"])
 def mood_recommendation():
+
     results = []
     selected_mood = ""
 
     if request.method == "POST":
+
         selected_mood = request.form.get(
             "mood", ""
         ).strip().lower()
 
         if selected_mood:
-            # Memulai sesi rekomendasi baru untuk mood yang dipilih.
+
             session["mood_recommendation_mood"] = selected_mood
             session["mood_seen_recipe_ids"] = []
 
@@ -97,18 +136,21 @@ def mood_recommendation():
             session["mood_recommendation_exhausted"] = False
 
         else:
+
             session.pop("mood_recommendation_mood", None)
             session.pop("mood_seen_recipe_ids", None)
             session.pop("mood_current_recipe_ids", None)
             session.pop("mood_recommendation_exhausted", None)
 
     else:
+
         selected_mood = session.get(
             "mood_recommendation_mood",
             ""
         )
 
         if selected_mood:
+
             current_ids = session.get(
                 "mood_current_recipe_ids",
                 []
@@ -145,13 +187,11 @@ def refresh_mood_recommendation():
         flash("Silakan pilih mood terlebih dahulu.")
         return redirect(url_for("mood_recommendation"))
 
-    # Semua resep yang pernah ditampilkan selama sesi ini.
     seen_ids = session.get(
         "mood_seen_recipe_ids",
         []
     )
 
-    # Cari resep baru dengan mood yang sama.
     new_results = recommend_by_mood(
         selected_mood,
         limit=10,
@@ -162,15 +202,12 @@ def refresh_mood_recommendation():
         recipe["id"] for recipe in new_results
     ]
 
-    # Perbarui daftar resep yang sedang ditampilkan.
     session["mood_current_recipe_ids"] = new_ids
 
-    # Tambahkan resep baru ke daftar yang sudah pernah ditampilkan.
     session["mood_seen_recipe_ids"] = list(
         dict.fromkeys(seen_ids + new_ids)
     )
 
-    # Tandai jika resep yang sesuai sudah habis.
     session["mood_recommendation_exhausted"] = (
         len(new_results) == 0
     )
@@ -212,10 +249,12 @@ def mood_recipe_detail(recipe_id):
 
 @app.route("/smart-leftover", methods=["GET", "POST"])
 def smart_leftover():
+
     results = []
     leftovers = ""
 
     if request.method == "POST":
+
         leftovers = request.form.get("leftovers", "")
 
         leftover_list = [
@@ -240,11 +279,13 @@ def smart_leftover():
 
 @app.route("/recipe-rescue", methods=["GET", "POST"])
 def recipe_rescue():
+
     result = None
     recipe_name = ""
     ingredients = ""
 
     if request.method == "POST":
+
         recipe_name = request.form.get("recipe_name", "")
         ingredients = request.form.get("ingredients", "")
 
@@ -276,7 +317,10 @@ def anti_bosan():
 
     if request.method == "POST":
 
-        recipe_id = request.form.get("recipe_id", type=int)
+        recipe_id = request.form.get(
+            "recipe_id",
+            type=int
+        )
 
         if not recipe_id:
             flash("Pilihan resep tidak valid.")
@@ -317,7 +361,10 @@ def anti_bosan():
             )
 
             return redirect(
-                url_for("anti_bosan_detail", recipe_id=recipe_id)
+                url_for(
+                    "anti_bosan_detail",
+                    recipe_id=recipe_id
+                )
             )
 
         flash("Gagal menyimpan pilihan resep.")

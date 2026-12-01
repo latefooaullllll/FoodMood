@@ -296,6 +296,26 @@
             color: #594534;
         }
 
+        /* TOMBOL DETAIL RESEP */
+
+        .detail-button {
+            display: inline-block;
+            background: #e99a4b;
+            color: white;
+            padding: 11px 19px;
+            border-radius: 22px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 17px;
+            transition: 0.2s;
+        }
+
+        .detail-button:hover {
+            background: #cf7c30;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(201, 126, 54, 0.17);
+        }
+
         /* PESAN KOSONG */
 
         .empty {
@@ -520,6 +540,13 @@
                             </div>
 
                         </div>
+
+                        <a
+                            href="{{ url_for('ingredient_recipe_detail', recipe_id=recipe.id) }}"
+                            class="detail-button"
+                        >
+                            Lihat Detail Resep →
+                        </a>
 
                     </article>
 
