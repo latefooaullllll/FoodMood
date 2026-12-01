@@ -56,8 +56,10 @@ INGREDIENT_ALIASES = {
     # Bawang
     "bawang bombai": "onion",
     "bawang bombay": "onion",
+    "onion": "onion",
     "onions": "onion",
     "bawang merah": "shallot",
+    "shallot": "shallot",
     "shallots": "shallot",
     "bawang putih": "garlic",
     "garlic cloves": "garlic",
@@ -65,16 +67,62 @@ INGREDIENT_ALIASES = {
 
     # Sayuran dan bahan umum
     "kentang": "potato",
+    "potato": "potato",
     "potatoes": "potato",
     "telur": "egg",
     "telur ayam": "egg",
+    "egg": "egg",
     "eggs": "egg",
     "tomat": "tomato",
+    "tomato": "tomato",
     "tomatoes": "tomato",
     "wortel": "carrot",
+    "carrot": "carrot",
     "carrots": "carrot",
     "mentega": "butter",
     "margarin": "margarine",
+
+    # Pisang
+    "pisang": "banana",
+    "banana": "banana",
+    "bananas": "banana",
+
+    # Minyak
+    "minyak": "oil",
+    "minyak goreng": "oil",
+    "minyak sayur": "oil",
+    "oil": "oil",
+    "vegetable oil": "oil",
+    "sunflower oil": "oil",
+    "minyak bunga matahari": "oil",
+    "minyak zaitun": "olive oil",
+    "olive oil": "olive oil",
+
+    # Kacang pecan
+    "kacang pecan": "pecan nuts",
+    "pecan": "pecan nuts",
+    "pecans": "pecan nuts",
+    "pecan nut": "pecan nuts",
+    "pecan nuts": "pecan nuts",
+
+    # Rasberi
+    "rasberi": "raspberry",
+    "raspberry": "raspberry",
+    "raspberries": "raspberry",
+
+    # Vanila
+    "ekstrak vanila": "vanilla extract",
+    "ekstrak vanilla": "vanilla extract",
+    "vanilla extract": "vanilla extract",
+    "vanilla essence": "vanilla extract",
+    "esens vanila": "vanilla extract",
+
+    # Baking powder dan bahan pengembang
+    "baking powder": "baking powder",
+    "bubuk pengembang": "baking powder",
+    "baking soda": "baking soda",
+    "soda kue": "baking soda",
+    "cream of tartar": "cream of tartar",
 
     # Kecap
     "kecap": "soy sauce",
@@ -113,11 +161,6 @@ INGREDIENT_ALIASES = {
     "palm sugar": "sugar",
     "white sugar": "sugar",
     "brown sugar": "sugar",
-
-    # Minyak
-    "minyak zaitun": "olive oil",
-    "minyak sayur": "vegetable oil",
-    "minyak bunga matahari": "sunflower oil",
 
     # Bahan lainnya
     "jeruk nipis": "lime",
@@ -174,6 +217,7 @@ TERJEMAHAN_BAHAN = {
     "olive oil": "Minyak zaitun",
     "sunflower oil": "Minyak bunga matahari",
     "vegetable oil": "Minyak sayur",
+    "oil": "Minyak",
     "paprika": "Paprika",
     "smoked paprika": "Paprika asap",
     "roasted pepper": "Paprika panggang",
@@ -187,6 +231,7 @@ TERJEMAHAN_BAHAN = {
     "all purpose flour": "Tepung serbaguna",
     "margarine": "Margarin",
     "butter": "Mentega",
+    "melted butter": "Mentega cair",
     "milk": "Susu",
     "almond milk": "Susu almond",
     "soy milk": "Susu kedelai",
@@ -212,9 +257,21 @@ TERJEMAHAN_BAHAN = {
     "sesame oil": "Minyak wijen",
     "sesame seed oil": "Minyak wijen",
     "baking powder": "Baking powder",
+    "baking soda": "Soda kue",
+    "cream of tartar": "Cream of tartar",
+    "baking soda and cream of tartar": "Soda kue dan cream of tartar",
     "cocoa": "Kakao",
     "cocoa powder": "Bubuk kakao",
     "vanilla": "Vanila",
+    "vanilla extract": "Ekstrak vanila",
+    "banana": "Pisang",
+    "pecan nuts": "Kacang pecan",
+    "raspberry": "Rasberi",
+    "applesauce": "Saus apel",
+    "walnuts": "Kacang kenari",
+    "almonds": "Kacang almond",
+    "strawberries": "Stroberi",
+    "blueberries": "Bluberi",
     "water": "Air"
 }
 
@@ -230,6 +287,7 @@ INGREDIENT_ALTERNATIVES = {
     "olive oil": ["sunflower oil", "vegetable oil"],
     "sunflower oil": ["vegetable oil"],
     "vegetable oil": ["sunflower oil"],
+    "oil": ["melted butter", "margarine"],
     "paprika": ["smoked paprika", "chili powder"],
     "green olives": ["black olives"],
     "onion": ["shallot"],
@@ -246,7 +304,20 @@ INGREDIENT_ALTERNATIVES = {
     "sour cream": ["plain yogurt"],
     "fresh cream": ["cooking cream"],
     "parmesan cheese": ["cheddar cheese"],
-    "spring onions": ["chives"]
+    "spring onions": ["chives"],
+
+    # Alternatif untuk Banana Pancakes
+    "banana": ["applesauce"],
+
+    # Baking powder dapat diganti dengan kombinasi soda kue
+    # dan cream of tartar, bukan soda kue saja.
+    "baking powder": [
+        "baking soda and cream of tartar"
+    ],
+
+    "pecan nuts": ["walnuts", "almonds"],
+    "raspberry": ["strawberries", "blueberries"],
+    "vanilla extract": ["vanilla essence"]
 }
 
 
@@ -366,12 +437,9 @@ def normalize_ingredient(name):
     if not normalized:
         return ""
 
-    # Cocokkan nama lengkap terlebih dahulu.
     if normalized in INGREDIENT_ALIASES:
         return INGREDIENT_ALIASES[normalized]
 
-    # Hapus keterangan pengolahan atau potongan daging.
-    # Contoh: "daging sapi cincang tanpa lemak" menjadi "daging sapi".
     descriptors = {
         "cincang",
         "giling",
@@ -394,7 +462,6 @@ def normalize_ingredient(name):
     while index < len(words):
         matched_descriptor = False
 
-        # Periksa keterangan yang terdiri dari dua kata.
         if index + 1 < len(words):
             two_words = " ".join(words[index:index + 2])
 
