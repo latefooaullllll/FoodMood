@@ -78,8 +78,6 @@ def get_cached_translation(text):
         if text in _translation_cache:
             return _translation_cache[text]
 
-        # Jika sebelumnya sudah diperiksa dan tidak ditemukan,
-        # database tidak perlu diperiksa lagi.
         if text in _missing_translation_cache:
             return None
 
@@ -277,11 +275,35 @@ def get_mymemory_language(language):
 
 
 # ==========================================
+# VALIDASI HASIL TERJEMAHAN
+# ==========================================
+
+def is_valid_translation(original, translated):
+    """
+    Memastikan hasil terjemahan benar-benar berbeda
+    dari teks sumber dan tidak kosong.
+    """
+
+    if not translated:
+        return False
+
+    translated = str(translated).strip()
+
+    if not translated:
+        return False
+
+    if translated.casefold() == str(original).strip().casefold():
+        return False
+
+    return True
+
+
+# ==========================================
 # PENERJEMAHAN ONLINE
 # ==========================================
 
 def translate_online(text, source="en", target="id"):
-    """Menerjemahkan teks menggunakan Google atau MyMemory."""
+    """Menerjemahkan menggunakan Google, lalu MyMemory."""
 
     global _google_cooldown_until
     global _mymemory_cooldown_until
@@ -291,7 +313,10 @@ def translate_online(text, source="en", target="id"):
 
     with _api_lock:
 
-        # Mencoba Google Translator terlebih dahulu.
+        # --------------------------------------
+        # GOOGLE TRANSLATOR
+        # --------------------------------------
+
         if time.monotonic() >= _google_cooldown_until:
             try:
                 wait_before_request()
@@ -303,8 +328,13 @@ def translate_online(text, source="en", target="id"):
 
                 result = translator.translate(text)
 
-                if result and result.strip():
+                if is_valid_translation(text, result):
                     return result.strip()
+
+                print(
+                    "GoogleTranslator memberikan hasil "
+                    "yang belum berubah. Mencoba MyMemory."
+                )
 
             except Exception as error:
                 print(f"GoogleTranslator gagal: {error}")
@@ -313,7 +343,10 @@ def translate_online(text, source="en", target="id"):
                     time.monotonic() + PROVIDER_COOLDOWN
                 )
 
-        # Menggunakan MyMemory jika Google gagal.
+        # --------------------------------------
+        # MYMEMORY FALLBACK
+        # --------------------------------------
+
         if time.monotonic() >= _mymemory_cooldown_until:
             try:
                 wait_before_request()
@@ -325,8 +358,13 @@ def translate_online(text, source="en", target="id"):
 
                 result = translator.translate(text)
 
-                if result and result.strip():
+                if is_valid_translation(text, result):
                     return result.strip()
+
+                print(
+                    "MyMemory juga belum memberikan "
+                    "hasil terjemahan yang berbeda."
+                )
 
             except Exception as error:
                 print(f"MyMemory gagal: {error}")
@@ -339,14 +377,171 @@ def translate_online(text, source="en", target="id"):
 
 
 # ==========================================
+# PENERJEMAHAN POTONGAN TEKS
+# ==========================================
+
+def translate_chunks_with_status(text, source="en", target="id"):
+    """
+    Menerjemahkan potongan teks secara terpisah.
+
+    Hasil yang berhasil langsung disimpan ke cache.
+    Potongan yang gagal tidak disimpan.
+    """
+
+    if not text or not str(text).strip():
+        return text, True
+
+    chunks = split_text(str(text).strip())
+
+    translated_chunks = []
+    pending_translations = {}
+    temporary_cache = {}
+
+    all_success = True
+
+    for chunk in chunks:
+        chunk_key = f"{source}->{target}:{chunk}"
+
+        # Periksa cache sementara.
+        if chunk_key in temporary_cache:
+            translated_chunks.append(
+                temporary_cache[chunk_key]
+            )
+            continue
+
+        # Periksa cache database atau memori.
+        cached_chunk = get_cached_translation(chunk_key)
+
+        if cached_chunk:
+            temporary_cache[chunk_key] = cached_chunk
+            translated_chunks.append(cached_chunk)
+            continue
+
+        # Terjemahkan bagian yang belum memiliki cache.
+        translated = translate_online(
+            chunk,
+            source,
+            target
+        )
+
+        if is_valid_translation(chunk, translated):
+            translated = translated.strip()
+
+            translated_chunks.append(translated)
+
+            temporary_cache[chunk_key] = translated
+            pending_translations[chunk_key] = translated
+
+        else:
+            # Bagian gagal tetap ditampilkan dalam teks asli.
+            translated_chunks.append(chunk)
+            all_success = False
+
+    result = " ".join(translated_chunks)
+
+    # Simpan bagian yang berhasil meskipun ada bagian lain gagal.
+    save_translations(pending_translations)
+
+    return result, all_success
+
+
+# ==========================================
+# PENERJEMAHAN INSTRUKSI MEMASAK
+# ==========================================
+
+def translate_instructions_with_status(text):
+    """
+    Menerjemahkan instruksi memasak.
+
+    Mengembalikan:
+    - hasil terjemahan
+    - status keberhasilan seluruh bagian
+    """
+
+    if not text or not str(text).strip():
+        return text, True
+
+    text = str(text).strip()
+
+    full_cache_key = f"en->id:{text}"
+
+    # Gunakan cache lengkap jika tersedia.
+    cached_full = get_cached_translation(full_cache_key)
+
+    if cached_full:
+        return cached_full, True
+
+    paragraphs = re.split(r"\n\s*\n", text)
+
+    translated_paragraphs = []
+    pending_translations = {}
+
+    all_success = True
+
+    for paragraph in paragraphs:
+        paragraph = paragraph.strip()
+
+        if not paragraph:
+            continue
+
+        # Terjemahkan judul langkah secara lokal.
+        step_match = re.fullmatch(
+            r"step\s+(\d+)",
+            paragraph,
+            flags=re.IGNORECASE
+        )
+
+        if step_match:
+            translated_paragraphs.append(
+                f"Langkah {step_match.group(1)}"
+            )
+            continue
+
+        paragraph = re.sub(r"\s+", " ", paragraph)
+
+        translated_paragraph, success = (
+            translate_chunks_with_status(
+                paragraph,
+                source="en",
+                target="id"
+            )
+        )
+
+        translated_paragraphs.append(
+            translated_paragraph
+        )
+
+        if not success:
+            all_success = False
+
+    result = "\n\n".join(translated_paragraphs)
+
+    # Cache lengkap hanya jika semua bagian berhasil.
+    if all_success and result.strip() != text.strip():
+        pending_translations[full_cache_key] = result
+
+    save_translations(pending_translations)
+
+    return result, all_success
+
+
+def translate_instructions(text):
+    """Fungsi penerjemahan instruksi tanpa status tambahan."""
+
+    result, _ = translate_instructions_with_status(text)
+
+    return result
+
+
+# ==========================================
 # PENERJEMAHAN UMUM
 # ==========================================
 
-def translate_text(text, source="en", target="id"):
-    """Menerjemahkan teks dengan memanfaatkan cache."""
+def translate_text_with_status(text, source="en", target="id"):
+    """Menerjemahkan teks umum dengan memanfaatkan cache."""
 
     if not text or not str(text).strip():
-        return text
+        return text, True
 
     text = str(text).strip()
 
@@ -355,61 +550,37 @@ def translate_text(text, source="en", target="id"):
     cached = get_cached_translation(cache_key)
 
     if cached:
-        return cached
+        return cached, True
 
-    # Instruksi dengan format Step 1, Step 2, dan seterusnya.
+    # Instruksi yang memiliki format Step.
     if (
         source == "en"
         and target == "id"
         and re.search(r"(?im)^\s*step\s+\d+\s*$", text)
     ):
-        return translate_instructions(text)
+        return translate_instructions_with_status(text)
 
-    chunks = split_text(text)
-    translated_chunks = []
-    pending_translations = {}
-    temporary_cache = {}
-    all_success = True
+    translated, all_success = translate_chunks_with_status(
+        text,
+        source,
+        target
+    )
 
-    for chunk in chunks:
-        chunk_key = f"{source}->{target}:{chunk}"
+    # Simpan cache lengkap hanya jika semua bagian berhasil.
+    if all_success and translated.strip() != text.strip():
+        save_translation(cache_key, translated)
 
-        if chunk_key in temporary_cache:
-            translated_chunks.append(
-                temporary_cache[chunk_key]
-            )
-            continue
+    return translated, all_success
 
-        cached_chunk = get_cached_translation(chunk_key)
 
-        if cached_chunk:
-            temporary_cache[chunk_key] = cached_chunk
-            translated_chunks.append(cached_chunk)
-            continue
+def translate_text(text, source="en", target="id"):
+    """Fungsi utama penerjemahan teks."""
 
-        translated = translate_online(
-            chunk,
-            source,
-            target
-        )
-
-        if translated and translated.strip() != chunk.strip():
-            translated_chunks.append(translated)
-
-            temporary_cache[chunk_key] = translated
-            pending_translations[chunk_key] = translated
-
-        else:
-            translated_chunks.append(chunk)
-            all_success = False
-
-    result = " ".join(translated_chunks)
-
-    # Simpan semua hasil sekaligus.
-    if all_success and result.strip() != text.strip():
-        pending_translations[cache_key] = result
-
-    save_translations(pending_translations)
+    result, _ = translate_text_with_status(
+        text,
+        source,
+        target
+    )
 
     return result
 
@@ -439,8 +610,7 @@ def translate_to_english(text):
     )
 
     if (
-        translated
-        and translated.strip().lower() != text.lower()
+        is_valid_translation(text, translated)
         and len(translated.strip()) <= len(text) * 3
     ):
         result = translated.strip()
@@ -450,99 +620,6 @@ def translate_to_english(text):
         return result
 
     return None
-
-
-# ==========================================
-# PENERJEMAHAN INSTRUKSI MEMASAK
-# ==========================================
-
-def translate_instructions(text):
-    """Menerjemahkan instruksi memasak dengan cache."""
-
-    if not text or not text.strip():
-        return text
-
-    full_cache_key = f"en->id:{text}"
-
-    cached_full = get_cached_translation(full_cache_key)
-
-    if cached_full:
-        return cached_full
-
-    paragraphs = re.split(r"\n\s*\n", text.strip())
-
-    translated_paragraphs = []
-    pending_translations = {}
-    temporary_cache = {}
-    all_success = True
-
-    for paragraph in paragraphs:
-        paragraph = paragraph.strip()
-
-        if not paragraph:
-            continue
-
-        step_match = re.fullmatch(
-            r"step\s+(\d+)",
-            paragraph,
-            flags=re.IGNORECASE
-        )
-
-        if step_match:
-            translated_paragraphs.append(
-                f"Langkah {step_match.group(1)}"
-            )
-            continue
-
-        paragraph = re.sub(r"\s+", " ", paragraph)
-
-        chunks = split_text(paragraph)
-        translated_chunks = []
-
-        for chunk in chunks:
-            chunk_key = f"en->id:{chunk}"
-
-            if chunk_key in temporary_cache:
-                translated_chunks.append(
-                    temporary_cache[chunk_key]
-                )
-                continue
-
-            cached = get_cached_translation(chunk_key)
-
-            if cached:
-                temporary_cache[chunk_key] = cached
-                translated_chunks.append(cached)
-                continue
-
-            translated = translate_online(
-                chunk,
-                "en",
-                "id"
-            )
-
-            if translated and translated.strip() != chunk.strip():
-                translated_chunks.append(translated)
-
-                temporary_cache[chunk_key] = translated
-                pending_translations[chunk_key] = translated
-
-            else:
-                translated_chunks.append(chunk)
-                all_success = False
-
-        translated_paragraphs.append(
-            " ".join(translated_chunks)
-        )
-
-    result = "\n\n".join(translated_paragraphs)
-
-    if all_success and result.strip() != text.strip():
-        pending_translations[full_cache_key] = result
-
-    save_translations(pending_translations)
-
-    return result
 
 
 # ==========================================
@@ -558,3 +635,20 @@ if __name__ == "__main__":
 
     print("\nInggris ke Indonesia:")
     print(translate_text("Chicken Fried Rice"))
+
+    print("\nPengujian instruksi memasak:")
+
+    sample = """
+Step 1
+
+Heat the oil in a large pan. Add the onions and garlic.
+
+Step 2
+
+Cook the chicken until golden brown. Add salt and pepper.
+"""
+
+    translated, success = translate_instructions_with_status(sample)
+
+    print(translated)
+    print(f"\nSemua bagian berhasil diterjemahkan: {success}")

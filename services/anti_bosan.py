@@ -3,7 +3,11 @@ import re
 
 from database.db import get_connection, init_db
 from services.recommendation import translate_ingredient, translate_category
-from services.translator import translate_text
+from services.translator import (
+    translate_text,
+    translate_text_with_status,
+    split_text
+)
 
 
 # ==========================================
@@ -138,11 +142,49 @@ def translate_measure(measure):
 
 
 # ==========================================
+# VALIDASI CACHE INSTRUKSI
+# ==========================================
+
+def normalize_instruction_text(text):
+    """Menormalkan teks untuk pemeriksaan cache lama."""
+
+    return re.sub(
+        r"\s+",
+        " ",
+        str(text or "")
+    ).strip().casefold()
+
+
+def contains_untranslated_chunk(source_text, translated_text):
+    """
+    Memeriksa apakah ada potongan teks sumber yang masih
+    muncul utuh di dalam hasil terjemahan.
+    """
+
+    normalized_result = normalize_instruction_text(
+        translated_text
+    )
+
+    for chunk in split_text(source_text):
+        normalized_chunk = normalize_instruction_text(chunk)
+
+        # Potongan pendek tidak digunakan untuk validasi
+        # karena bisa berupa istilah atau nama bahan.
+        if len(normalized_chunk) < 50:
+            continue
+
+        if normalized_chunk in normalized_result:
+            return True
+
+    return False
+
+
+# ==========================================
 # CACHE TERJEMAHAN INSTRUKSI
 # ==========================================
 
 def get_cached_instruction_translation(recipe_id, source_text):
-    """Mengambil terjemahan instruksi dari database."""
+    """Mengambil terjemahan instruksi yang masih valid."""
 
     conn = get_connection()
 
@@ -165,20 +207,48 @@ def get_cached_instruction_translation(recipe_id, source_text):
         if result["source_instructions"] != source_text:
             return None
 
-        return result["translated_instructions"]
+        translated = result["translated_instructions"]
+
+        # Periksa cache lama yang mungkin berisi campuran bahasa.
+        if contains_untranslated_chunk(source_text, translated):
+            print(
+                f"Cache instruksi resep ID {recipe_id} "
+                "terindikasi belum lengkap. Akan diperbaiki."
+            )
+
+            cursor.execute("""
+                DELETE FROM recipe_instruction_translations
+                WHERE recipe_id = ?
+            """, (recipe_id,))
+
+            conn.commit()
+
+            return None
+
+        return translated
 
     finally:
         conn.close()
 
 
 def save_instruction_translation(recipe_id, source_text, translated_text):
-    """Menyimpan hasil terjemahan instruksi ke database."""
+    """Menyimpan hasil terjemahan instruksi yang lengkap."""
 
     if not source_text or not translated_text:
         return
 
     if source_text.strip() == translated_text.strip():
-        print("Terjemahan belum berubah. Tidak disimpan ke cache.")
+        print(
+            "Terjemahan belum berubah. "
+            "Tidak disimpan ke cache resep."
+        )
+        return
+
+    if contains_untranslated_chunk(source_text, translated_text):
+        print(
+            "Masih ditemukan bagian teks asli. "
+            "Cache lengkap tidak disimpan."
+        )
         return
 
     conn = get_connection()
@@ -212,7 +282,7 @@ def save_instruction_translation(recipe_id, source_text, translated_text):
 
 
 def translate_recipe_instructions(recipe_id, instructions):
-    """Menerjemahkan instruksi dan menggunakan terjemahan khusus jika tersedia."""
+    """Menerjemahkan instruksi dengan cache lengkap dan parsial."""
 
     if not instructions:
         return instructions
@@ -239,7 +309,7 @@ Sajikan bersama bread kind, yaitu hidangan lokal yang terdiri dari berbagai baha
 
 Daging kepiting berbumbu juga dapat dimasukkan kembali ke dalam cangkang kepiting yang sudah dibersihkan, kemudian dipanggang. Tutup cangkang berisi daging kepiting menggunakan aluminium foil dan panggang pada suhu 175°C selama 30 menit."""
 
-    # Periksa cache database untuk resep lainnya.
+    # Periksa cache lengkap terlebih dahulu.
     cached_translation = get_cached_instruction_translation(
         recipe_id,
         instructions
@@ -247,26 +317,62 @@ Daging kepiting berbumbu juga dapat dimasukkan kembali ke dalam cangkang kepitin
 
     if cached_translation:
         print(
-            f"Menggunakan terjemahan instruksi dari database "
+            f"Menggunakan cache terjemahan instruksi "
             f"(ID resep {recipe_id})."
         )
         return cached_translation
 
-    print(f"Menerjemahkan instruksi resep ID {recipe_id}...")
+    print(
+        f"Menerjemahkan instruksi resep ID {recipe_id}..."
+    )
 
-    translated = translate_text(instructions)
+    # Terjemahkan dengan status keberhasilan.
+    translated, all_success = translate_text_with_status(
+        instructions,
+        source="en",
+        target="id"
+    )
 
     if not translated:
         return instructions
 
-    if translated.strip() != instructions.strip():
+    # Simpan cache resep hanya jika seluruh bagian berhasil.
+    if all_success:
         save_instruction_translation(
             recipe_id,
             instructions,
             translated
         )
 
+    else:
+        print(
+            f"Terjemahan resep ID {recipe_id} belum lengkap. "
+            "Bagian yang berhasil sudah disimpan ke cache per bagian."
+        )
+
     return translated
+
+
+# ==========================================
+# HELPER PENERJEMAHAN KARTU RESEP
+# ==========================================
+
+def translate_recipe_cards(results):
+    """Menerjemahkan nama dan kategori resep."""
+
+    translation_cache = {}
+
+    for recipe in results:
+        recipe["name"] = translate_with_cache(
+            recipe["name"],
+            translation_cache
+        )
+
+        recipe["category"] = translate_category(
+            recipe["category"]
+        )
+
+    return results
 
 
 # ==========================================
@@ -312,9 +418,74 @@ def get_anti_bosan_recommendations(limit=10, recent_limit=5):
                 LIMIT ?
             """, (limit,))
 
-        recommendations = cursor.fetchall()
+        results = [
+            dict(row) for row in cursor.fetchall()
+        ]
 
-        if not recommendations:
+    finally:
+        conn.close()
+
+    return translate_recipe_cards(results)
+
+
+# ==========================================
+# MENGAMBIL RESEP PENGGANTI
+# ==========================================
+
+def get_anti_bosan_replacement(
+    excluded_recipe_ids=None,
+    limit=1,
+    recent_limit=5
+):
+    """Mengambil resep pengganti tanpa mengulang resep tertentu."""
+
+    if limit <= 0:
+        return []
+
+    if excluded_recipe_ids is None:
+        excluded_recipe_ids = []
+
+    excluded_ids = list({
+        int(recipe_id)
+        for recipe_id in excluded_recipe_ids
+        if recipe_id is not None
+    })
+
+    conn = get_connection()
+
+    try:
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT recipe_id
+            FROM recommendation_history
+            ORDER BY selected_at DESC, id DESC
+            LIMIT ?
+        """, (recent_limit,))
+
+        recent_ids = [
+            row["recipe_id"]
+            for row in cursor.fetchall()
+        ]
+
+        all_excluded_ids = list(
+            set(excluded_ids + recent_ids)
+        )
+
+        if all_excluded_ids:
+            placeholders = ",".join(
+                "?" for _ in all_excluded_ids
+            )
+
+            cursor.execute(f"""
+                SELECT id, name, category, image_url
+                FROM recipes
+                WHERE id NOT IN ({placeholders})
+                ORDER BY RANDOM()
+                LIMIT ?
+            """, (*all_excluded_ids, limit))
+
+        else:
             cursor.execute("""
                 SELECT id, name, category, image_url
                 FROM recipes
@@ -322,26 +493,14 @@ def get_anti_bosan_recommendations(limit=10, recent_limit=5):
                 LIMIT ?
             """, (limit,))
 
-            recommendations = cursor.fetchall()
-
-        results = [dict(row) for row in recommendations]
-
-        translation_cache = {}
-
-        for recipe in results:
-            recipe["name"] = translate_with_cache(
-                recipe["name"],
-                translation_cache
-            )
-
-            recipe["category"] = translate_category(
-                recipe["category"]
-            )
-
-        return results
+        results = [
+            dict(row) for row in cursor.fetchall()
+        ]
 
     finally:
         conn.close()
+
+    return translate_recipe_cards(results)
 
 
 # ==========================================
@@ -378,24 +537,14 @@ def get_anti_bosan_recommendations_by_ids(recipe_ids):
             tuple(recipe_ids) + tuple(recipe_ids)
         )
 
-        results = [dict(row) for row in cursor.fetchall()]
-
-        translation_cache = {}
-
-        for recipe in results:
-            recipe["name"] = translate_with_cache(
-                recipe["name"],
-                translation_cache
-            )
-
-            recipe["category"] = translate_category(
-                recipe["category"]
-            )
-
-        return results
+        results = [
+            dict(row) for row in cursor.fetchall()
+        ]
 
     finally:
         conn.close()
+
+    return translate_recipe_cards(results)
 
 
 # ==========================================
@@ -473,7 +622,6 @@ def get_recipe_detail(recipe_id):
         """, (recipe_id,))
 
         ingredients = []
-
         ingredient_cache = {}
 
         for row in cursor.fetchall():
@@ -559,24 +707,14 @@ def get_recent_history(limit=5):
             LIMIT ?
         """, (limit,))
 
-        history = [dict(row) for row in cursor.fetchall()]
-
-        translation_cache = {}
-
-        for item in history:
-            item["name"] = translate_with_cache(
-                item["name"],
-                translation_cache
-            )
-
-            item["category"] = translate_category(
-                item["category"]
-            )
-
-        return history
+        history = [
+            dict(row) for row in cursor.fetchall()
+        ]
 
     finally:
         conn.close()
+
+    return translate_recipe_cards(history)
 
 
 # ==========================================
