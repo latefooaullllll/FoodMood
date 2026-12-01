@@ -7,6 +7,7 @@ from services.recommendation import (
     translate_category
 )
 
+from services.recipe_similarity import get_recipe_similarity_scores
 from services.translator import translate_text
 
 
@@ -27,8 +28,15 @@ def translate_ingredient_cached(name, cache):
 
 def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
     """
-    Merekomendasikan resep berdasarkan jumlah bahan sisa
-    yang dapat dimanfaatkan.
+    Merekomendasikan resep berdasarkan bahan sisa yang dapat dimanfaatkan.
+
+    Ranking menggabungkan:
+    - Jumlah bahan sisa yang digunakan.
+    - Skor TF-IDF dan cosine similarity.
+    - Persentase pemanfaatan bahan sisa.
+    - Persentase kecocokan bahan resep.
+
+    Jika model ML tidak tersedia, sistem menggunakan ranking lama.
     """
 
     if not leftover_ingredients:
@@ -90,6 +98,15 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
                 normalize_ingredient(row["ingredient_name"])
             )
 
+        # Menghitung kemiripan ML untuk seluruh resep.
+        # Jika gagal, fungsi akan mengembalikan dict kosong.
+        similarity_scores = get_recipe_similarity_scores(
+            available_ingredients,
+            normalize_ingredient
+        )
+
+        ml_available = bool(similarity_scores)
+
         recommendations = []
         total_leftovers = len(available_ingredients)
 
@@ -117,6 +134,26 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
                 used_count / len(recipe_ingredients)
             ) * 100
 
+            similarity_score = similarity_scores.get(
+                recipe["id"],
+                0.0
+            )
+
+            if ml_available:
+                # ML 60%, pemanfaatan bahan sisa 25%,
+                # dan kecocokan bahan resep 15%.
+                priority_score = (
+                    similarity_score * 60
+                    + utilization_percentage * 0.25
+                    + match_percentage * 0.15
+                )
+            else:
+                # Ranking lama sebagai fallback.
+                priority_score = (
+                    utilization_percentage
+                    + match_percentage
+                )
+
             recommendations.append({
                 "id": recipe["id"],
                 "meal_id": recipe["meal_id"],
@@ -129,7 +166,16 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
                 "utilization_percentage": round(
                     utilization_percentage, 2
                 ),
-                "match_percentage": round(match_percentage, 2),
+                "match_percentage": round(
+                    match_percentage, 2
+                ),
+                "similarity_score": round(
+                    similarity_score, 4
+                ),
+                "ml_enabled": ml_available,
+                "priority_score": round(
+                    priority_score, 2
+                ),
                 "used_ingredients": sorted(used_leftovers),
                 "unused_leftovers": sorted(
                     available_ingredients - recipe_ingredients
@@ -139,15 +185,28 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
                 )
             })
 
-        # Mengurutkan resep berdasarkan hasil terbaik.
-        recommendations.sort(
-            key=lambda item: (
-                item["used_count"],
-                item["utilization_percentage"],
-                item["match_percentage"]
-            ),
-            reverse=True
-        )
+        # Jumlah bahan sisa yang digunakan tetap menjadi prioritas utama.
+        # ML membantu mengurutkan resep dengan jumlah penggunaan yang sama.
+        if ml_available:
+            recommendations.sort(
+                key=lambda item: (
+                    item["used_count"],
+                    item["priority_score"],
+                    item["utilization_percentage"],
+                    item["match_percentage"]
+                ),
+                reverse=True
+            )
+        else:
+            # Mempertahankan urutan ranking lama jika ML gagal.
+            recommendations.sort(
+                key=lambda item: (
+                    item["used_count"],
+                    item["utilization_percentage"],
+                    item["match_percentage"]
+                ),
+                reverse=True
+            )
 
         # Mengambil resep terbaik sebelum diterjemahkan.
         recommendations = recommendations[:limit]
@@ -172,17 +231,26 @@ def recommend_by_leftovers(leftover_ingredients, limit=DEFAULT_LIMIT):
                 )
 
             recipe["used_ingredients"] = sorted([
-                translate_ingredient_cached(item, ingredient_cache)
+                translate_ingredient_cached(
+                    item,
+                    ingredient_cache
+                )
                 for item in recipe["used_ingredients"]
             ])
 
             recipe["unused_leftovers"] = sorted([
-                translate_ingredient_cached(item, ingredient_cache)
+                translate_ingredient_cached(
+                    item,
+                    ingredient_cache
+                )
                 for item in recipe["unused_leftovers"]
             ])
 
             recipe["missing_ingredients"] = sorted([
-                translate_ingredient_cached(item, ingredient_cache)
+                translate_ingredient_cached(
+                    item,
+                    ingredient_cache
+                )
                 for item in recipe["missing_ingredients"]
             ])
 
@@ -234,6 +302,12 @@ if __name__ == "__main__":
             f"Kecocokan bahan resep: "
             f"{recipe['match_percentage']}%"
         )
+
+        if recipe["ml_enabled"]:
+            print(
+                f"Kemiripan bahan (ML): "
+                f"{recipe['similarity_score'] * 100:.2f}%"
+            )
 
         print("Bahan sisa yang digunakan:")
         for bahan in recipe["used_ingredients"]:

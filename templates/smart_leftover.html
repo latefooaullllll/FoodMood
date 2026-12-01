@@ -291,6 +291,31 @@
             color: #c47a32;
         }
 
+        /* INFORMASI KEMIRIPAN ML */
+
+        .ml-percentage {
+            margin-top: 12px;
+            padding: 13px 15px;
+            background: #edf4fc;
+            border: 1px solid #d6e5f5;
+            border-radius: 10px;
+            color: #496987;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        .ml-percentage strong {
+            color: #245a8d;
+        }
+
+        .ml-note {
+            display: block;
+            margin-top: 4px;
+            color: #71879c;
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
         /* DAFTAR BAHAN */
 
         .ingredient-list {
@@ -547,6 +572,24 @@
                                         {{ recipe.match_percentage }}%
 
                                     </div>
+
+                                    {% if recipe.ml_enabled %}
+
+                                        <div class="ml-percentage">
+
+                                            <strong>Kemiripan bahan (ML):</strong>
+                                            {{ "%.2f"|format(recipe.similarity_score * 100) }}%
+
+                                            <span class="ml-note">
+                                                Dihitung menggunakan TF-IDF dan cosine
+                                                similarity untuk mengukur kemiripan
+                                                komposisi bahan resep. Skor ini bukan
+                                                probabilitas keberhasilan memasak.
+                                            </span>
+
+                                        </div>
+
+                                    {% endif %}
 
                                     <div class="ingredient-list">
 

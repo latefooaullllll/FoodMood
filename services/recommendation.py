@@ -2,6 +2,7 @@
 from database.db import get_connection
 from services.translator import translate_text
 from services.category_translation import KATEGORI_INDONESIA
+from services.recipe_similarity import get_recipe_similarity_scores
 
 
 # ==========================================
@@ -488,6 +489,14 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
                     normalize_ingredient(row["ingredient_name"])
                 )
 
+        # Hitung kemiripan ML satu kali untuk seluruh resep.
+        # Jika model gagal, skor kosong dan ranking lama tetap digunakan.
+        similarity_scores = get_recipe_similarity_scores(
+            bahan_tersedia,
+            normalize_ingredient
+        )
+        ml_available = bool(similarity_scores)
+
         hasil_rekomendasi = []
 
         for recipe in resep_data.values():
@@ -510,7 +519,18 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
                 continue
 
             bonus_kategori = CATEGORY_BONUS if recipe["category"] else 0
-            skor_prioritas = persentase_cocok + bonus_kategori
+            similarity_score = similarity_scores.get(recipe["id"], 0.0)
+
+            if ml_available:
+                # 60% kemiripan TF-IDF + 40% cakupan bahan + bonus kategori lama.
+                skor_prioritas = (
+                    similarity_score * 60
+                    + persentase_cocok * 0.40
+                    + bonus_kategori
+                )
+            else:
+                # Pertahankan formula lama jika ML tidak tersedia.
+                skor_prioritas = persentase_cocok + bonus_kategori
 
             hasil_rekomendasi.append({
                 "id": recipe["id"],
@@ -523,6 +543,8 @@ def recommend_by_ingredients(user_ingredients, limit=DEFAULT_LIMIT):
                 "total_ingredients": jumlah_seluruh,
                 "match_percentage": round(persentase_cocok, 2),
                 "category_bonus": bonus_kategori,
+                "similarity_score": round(similarity_score, 4),
+                "ml_enabled": ml_available,
                 "priority_score": round(skor_prioritas, 2),
                 "matched_ingredients": sorted(bahan_cocok),
                 "missing_ingredients": sorted(bahan_belum_ada)
